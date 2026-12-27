@@ -262,6 +262,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 @keyframes day{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 @keyframes halo{50%{transform:scale(1.28);opacity:.55}}
 
+.daymeals{margin:18px 0}.daymeals .g{margin:0}
 /* Welcome */
 .gate{max-width:440px;margin:0 auto;padding:calc(56px + var(--top)) 20px 40px;width:100%;text-align:center}
 .gate .logo{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 18px}
@@ -903,12 +904,12 @@ async function loadLunch(school, mon) {
   try {
     let days = null;
     try { const r = await fetch(`${PUSH_URL}/lunch?school=${school}&date=${mon}`); if (r.ok) days = cleanMenu(await r.json()); } catch {}
-    const had = lunches[k]; lunches[k] = days ? { at: Date.now(), days } : { at: Date.now() - 11.5 * 3600000, days: had?.days || {}, failed: !had?.days };
+    const had = lunches[k]; lunches[k] = days ? { at: Date.now() - (Object.values(days).some(d => d.items.length) ? 0 : 11 * 3600000), days } : { at: Date.now() - 12 * 3600000 + 120000, days: had?.days || {}, failed: !had?.days || !!had.failed };
     if (days) local.set(k, JSON.stringify(lunches[k]));
   } finally { lunchBusy[k] = false; }
   if (S.mode === "app") render();
 }
-/* What we have for a child on a day. Asks for the menu when it's missing or half a day old. */
+/* What we have for a child on a day. Asks again after half a day, an hour if the week was empty, or two minutes if it couldn't be loaded. */
 function lunchOn(p, s) {
   const mon = monday(s), k = `fc-lunch-${p.lunch}-${mon}`;
   if (!lunches[k]) { try { lunches[k] = JSON.parse(local.get(k)); } catch {} if (!lunches[k]?.days) delete lunches[k]; }
@@ -1279,7 +1280,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.2";
+const VERSION = "0.5.3";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1337,8 +1338,8 @@ const mealRow = m => `<div class="row"><button class="txt" data-a="meal" data-id
 const planRow = s => `<button class="row act" data-a="newMeal" data-v="${s}">Add Dinner</button>`;
 function lunchNote(days) {
   if (!eaters().length || eaters().some(p => days.some(s => lunchOn(p, s)?.items.length))) return "";
-  const bad = eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed);
-  return `<p class="foot">${bad ? (S.pushKey || known() ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches aren't available yet.") : "No school lunch menu has been posted for this week."}</p>`;
+  if (!eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed)) return ""; // no menu that week: show nothing
+  return `<p class="foot">${S.pushKey || known() ? "The school lunch menu couldn't be loaded. Docket will try again soon." : "School lunches aren't available yet."}</p>`;
 }
 const sm = { month: "short", day: "numeric" };
 const weekSpan = sun => { const sat = addDays(sun, 6); return `${fmt(sun, sm)} – ${sun.slice(0, 7) === sat.slice(0, 7) ? utc(sat).getUTCDate() : fmt(sat, sm)}`; };
@@ -1409,6 +1410,7 @@ function vLists() {
 }
 
 /* Calendar */
+const dayMeals = s => { const rows = mealsOn(s).map(mealRow).join("") + eaters().filter(p => !V.hide.has(p.id)).map(p => lunchRow(p, s)).join(""); return rows ? `<div class="daymeals">${group(rows, { title: "Meals" })}</div>` : ""; };
 const shown = () => allEvents().filter(e => { const w = evPeople(e); return !w.length ? true : w.some(p => !V.hide.has(p.id)); });
 function vCalendar() {
   const d = V.date, sun = addDays(d, -dow(d));
@@ -1432,7 +1434,7 @@ function vMonth(evs) {
     const o = onDay(evs, s);
     h += `<button class="cell ${s.slice(0, 7) !== d.slice(0, 7) ? "out" : ""} ${s === today() ? "today" : ""} ${s === d ? "sel" : ""}" data-a="pick" data-v="${s}" aria-label="${fmt(s, { month: "long", day: "numeric" })}, ${o.length} event${o.length === 1 ? "" : "s"}"><span class="n">${utc(s).getUTCDate()}</span><span class="dots">${o.slice(0, 4).map(x => `<i style="${evTint(x.ev)}"></i>`).join("")}</span>${o.slice(0, o.length > 3 ? 2 : 3).map(x => `<span class="chip" style="${evTint(x.ev)}">${esc(x.ev.title)}</span>`).join("")}${o.length > 3 ? `<span class="more">${o.length - 2} more</span>` : ""}</button>`;
   }
-  return `<div class="month">${h}</div><div class="picked"><h2>${nice(d)}</h2>${agenda(onDay(evs, d), d)}</div>`;
+  return `<div class="month">${h}</div><div class="picked"><h2>${nice(d)}</h2>${agenda(onDay(evs, d), d)}</div>${dayMeals(d)}`;
 }
 function vWeek(evs) {
   const sun = addDays(V.date, -dow(V.date));
@@ -1445,7 +1447,7 @@ function vDay(evs) {
   let set = [], end = -1; const flush = () => { const n = Math.max(0, ...set.map(g => g.lane)) + 1; set.forEach(g => g.n = n); set = []; };
   for (const x of timed) { if (x.a >= end) { flush(); end = -1; } const busy = new Set(set.filter(g => g.b > x.a).map(g => g.lane)); x.lane = 0; while (busy.has(x.lane)) x.lane++; set.push(x); end = Math.max(end, x.b); } flush();
   const y = m => (m - from * 60) / 60 * 56, now = mins(nowHM());
-  return `${top.length ? `<div class="allday">${top.map(o => evBlock(o, s)).join("")}</div>` : ""}<div class="time">${Array.from({ length: to - from }, (_, i) => `<div class="hr">${t12(p2(from + i) + ":00")}</div>`).join("")}
+  return `${top.length ? `<div class="allday">${top.map(o => evBlock(o, s)).join("")}</div>` : ""}${dayMeals(s)}<div class="time">${Array.from({ length: to - from }, (_, i) => `<div class="hr">${t12(p2(from + i) + ":00")}</div>`).join("")}
   ${timed.map(x => `<button class="ev slot" style="${evTint(x.o.ev)};top:${y(x.a)}px;height:${y(x.b) - y(x.a)}px;left:calc(58px + (100% - 64px) * ${x.lane / x.n});width:calc((100% - 64px) / ${x.n})" data-a="event" data-id="${x.o.ev.id}" data-v="${x.o.start}"><b>${esc(x.o.ev.title)}</b>${x.b - x.a >= 45 ? (x.o.ev.end ? span(x.o.ev.start, x.o.ev.end) : t12(x.o.ev.start)) + (x.o.ev.location ? ", " + esc(x.o.ev.location) : "") : ""}</button>`).join("")}
   ${s === today() && now >= from * 60 && now <= to * 60 ? `<div class="nowline" style="top:${y(now)}px"></div>` : ""}</div>`;
 }
