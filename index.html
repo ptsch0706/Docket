@@ -25,14 +25,14 @@ setTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
    large titles, grouped rows, sheets with Cancel and Save, and footnotes under settings. */
 :root{
   --bg:#edf1f0; --fill:#e0e7e5; --paper:#fff; --ink:#17312e; --soft:#5a6d6a; --line:#dbe3e1; --tint:#17695f; --danger:#c4281d;
-  --on:#fff; --every:#17312e; --chrome:#17312e; --lift:#fff; --nav:rgba(255,255,255,.9); --edge:#c6d0ce; --focus:#f8faf9; --off:#d3dcda; --faint:#a5b2af; --quiet:#62736f; --rain:#2c78b5; --mark:#8fa09d; color-scheme:light;
+  --on:#fff; --every:#17312e; --chrome:#17312e; --lift:#fff; --nav:rgba(255,255,255,.9); --edge:#c6d0ce; --focus:#f8faf9; --off:#d3dcda; --faint:#a5b2af; --quiet:#62736f; --rain:#2c78b5; --mark:#8fa09d; --side:#f7f9f8; color-scheme:light;
   --round:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
   --body:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
   --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
 }
 html[data-theme=dark]{
   --bg:#0c1413; --fill:#263533; --paper:#17211f; --ink:#e6efed; --soft:#9db0ac; --line:#2a3835; --tint:#5cc4b3; --danger:#ff7a6e;
-  --on:#06201b; --every:#46625d; --chrome:#2f4642; --lift:#4a615c; --nav:rgba(18,27,25,.9); --edge:#2a3835; --focus:#1d2927; --off:#40524e; --faint:#71847f; --quiet:#94a7a3; --rain:#84c1ef; --mark:#6f837e; color-scheme:dark;
+  --on:#06201b; --every:#46625d; --chrome:#2f4642; --lift:#4a615c; --nav:rgba(18,27,25,.9); --edge:#2a3835; --focus:#1d2927; --off:#40524e; --faint:#71847f; --quiet:#94a7a3; --rain:#84c1ef; --mark:#6f837e; --side:#1d2a27; color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -56,6 +56,7 @@ nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;font-size:11px;font-weight:500;color:var(--quiet);min-height:48px;min-width:0}
 nav button[aria-current=page]{color:var(--tint);font-weight:600}
 nav svg{width:25px;height:25px}
+.navt,.round.menub,.scrim{display:none}.scrim{position:fixed;inset:0;z-index:29;background:rgba(12,28,26,.42)}html[data-theme=dark] .scrim{background:rgba(0,0,0,.6)}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .head h1,.head h2{flex:1;min-width:0;overflow-wrap:anywhere}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:var(--tint);color:var(--on);font-weight:600;border-radius:14px;padding:12px 20px;min-height:50px}
@@ -127,7 +128,7 @@ nav svg{width:25px;height:25px}
 .sheet{background:var(--paper);border-radius:20px;padding:18px}
 .num{font:700 92px/.86 var(--round);letter-spacing:-.05em}
 .dayhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.dayhead>div:nth-child(2){flex:1;min-width:0}.dayhead h1{font-size:26px}
+.dayhead>.num+div{flex:1;min-width:0}.dayhead h1{font-size:26px}
 .dayhead .round{background:var(--bg);align-self:flex-start}
 .clock{font:600 26px/1 var(--round);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet .bare{padding:0}
@@ -279,8 +280,13 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 
 @media(min-width:760px){
   .frame{flex-direction:row}
-  nav{position:sticky;top:0;height:100dvh;flex-direction:column;width:94px;border-top:0;border-right:.5px solid var(--edge);padding:calc(16px + var(--top)) 6px;gap:8px;justify-content:flex-start;flex:none}
-  nav button{flex:none;padding:9px 0;font-size:12px}
+  /* iPad: the tabs live in a side menu, so the calendar gets the whole width */
+  nav{inset:0 auto 0 0;width:272px;flex-direction:column;gap:4px;border:0;padding:calc(22px + var(--top)) 14px 20px;background:var(--side);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0 22px 22px 0;box-shadow:0 0 50px rgba(0,0,0,.28);z-index:30;visibility:hidden;overflow:auto}
+  .open>nav{visibility:visible}.open>.scrim{display:block}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;min-height:54px;padding:0 14px;border-radius:14px;font-size:18px;color:var(--ink)}
+  nav button[aria-current=page]{background:var(--fill)}
+  .navt{display:block;margin:0 14px 12px;font-size:22px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .round.menub{display:grid}.dayhead .menub{margin-right:-2px}
   main{padding:calc(24px + var(--top)) 28px calc(28px + var(--bot))}
   .notice~.frame main{padding-top:24px}
   .cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
@@ -325,7 +331,7 @@ const local = { get(k) { try { return localStorage.getItem(k); } catch { return 
 const DEL = Symbol("delete field");
 const I = {
   today: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
-  timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/>', lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', chores: '<path d="M4 12l5 5L20 6"/>', family: '<circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.500 2 5.500 6M15.500 14.500c3.500-.8 6 1.500 6 4.500"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5"/>', lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', chores: '<path d="M4 12l5 5L20 6"/>', family: '<circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.500 2 5.500 6M15.500 14.500c3.500-.8 6 1.500 6 4.500"/>',
   meals: '<path d="M7 3v7M4.500 3v4.500a2.500 2.500 0 0 0 5 0V3M7 10v11M17 21v-7M17 14c-2 0-3-2-3-5s1.500-6 3-6z"/>', star: '<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L21 21"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M4 12l5 5L20 6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
@@ -1096,7 +1102,7 @@ function caption() {
 function stopShow() { if (!showing) return; clearTimeout(showing.t); showing = null; const el = $("#show"); el.hidden = true; el.innerHTML = ""; }
 
 /* ============ Screens ============ */
-const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today(), open: false, sub: "chores", lsub: "lists", page: "", span: 60 };
+const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today(), open: false, sub: "chores", lsub: "lists", page: "", menu: false, span: 60 };
 const shared = () => local.get("fc-shared") === "1", locked = () => shared() && !V.open;
 const wall = () => shared() || local.get("fc-wall") === "1";
 /* The PIN only stops casual taps. It is stored scrambled, on this device only. */
@@ -1108,6 +1114,18 @@ function setShared(on) {
   V.open = false; pushChecked = false;
   awake();
 }
+
+/* The iPad side menu. It moves on its own, so opening it never redraws the screen. */
+const wide = () => matchMedia("(min-width:760px)").matches;
+function slideMenu(open) {
+  if (calm() || !wide()) return; const nav = $("#app nav"), scrim = $("#app .scrim"); if (!nav) return; const o = { duration: open ? 300 : 220, easing: open ? "cubic-bezier(.2,.85,.25,1)" : "cubic-bezier(.5,0,.8,.4)", direction: open ? "normal" : "reverse" };
+  nav.animate([{ transform: "translateX(-108%)", visibility: "visible" }, { transform: "none", visibility: "visible" }], o); scrim.animate([{ opacity: 0, display: "block" }, { opacity: 1, display: "block" }], o);
+}
+function setMenu(open) {
+  if (V.menu === open) return; V.menu = open; $("#app .frame")?.classList.toggle("open", open); const b = $("#app .menub"); b?.setAttribute("aria-expanded", open); slideMenu(open);
+  (open ? $("#app nav [aria-current]") : b)?.focus({ preventScroll: true });
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && V.menu && !dlg.open) setMenu(false); });
 
 /* Screens slide in from the side you're heading toward. If new data redraws the screen partway, the movement carries on. */
 let glide = null;
@@ -1131,22 +1149,24 @@ function render() {
   if (booting()) return; const cover = $("#boot");
   if (S.mode === "loading") { if (!cover && !$("#app>.boot")) $("#app").innerHTML = `<div class="boot" role="status" aria-label="Loading Docket">${BOOT}</div>`; return; }
   if (cover && !cover.classList.contains("off")) { cover.classList.add("off"); setTimeout(() => cover.remove(), 400); }
-  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = V.jumpWeek ? "week" : "day"; V.date = V.jump; V.jump = null; }
+  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.menu = false; V.view = V.jumpWeek ? "week" : "day"; V.date = V.jump; V.jump = null; }
   const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
   const html = S.mode === "app" ? shell() : gate(); drawing = true; try { $("#app").innerHTML = html; } finally { drawing = false; }
   for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
+  const top = S.mode === "app" && ($("#app main .dayhead") || $("#app main .head"));
+  if (top) top.insertAdjacentHTML("afterbegin", `<button class="round menub" data-a="menu" aria-label="Menu" aria-expanded="${V.menu}">${ico("menu")}</button>`);
   playGlide();
   if (S.mode === "app") { loadWx(); loadCals(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.4.4";
+const VERSION = "0.4.5";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
   return `${store.demo ? '<div class="notice">Preview with sample data. Changes aren\'t saved.</div>' : ""}
-  <div class="frame"><nav aria-label="Main">${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${V.tab === k ? 'aria-current="page"' : ""}>${ico(k)}${l}</button>`).join("")}</nav>
+  <div class="frame ${V.menu ? "open" : ""}"><div class="scrim" data-a="menu"></div><nav aria-label="Main"><p class="navt">${esc(S.family.name)}</p>${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${V.tab === k ? 'aria-current="page"' : ""}>${ico(k)}${l}</button>`).join("")}</nav>
   <main>${{ today: vToday, calendar: vCalendar, meals: vMeals, lists: vLists, chores: vChores, family: vFamily }[V.tab]()}</main></div>`;
 }
 /* Building blocks: a titled group of rows with an optional footnote */
@@ -1664,7 +1684,8 @@ const find = (k, id) => S[k].find(x => x.id === id);
 const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} is already using that color. Choose another.`); };
 
 const ACT = {
-  tab(v) { if (v !== "family") V.open = false; const d = v === V.tab ? (V.page ? -1 : 0) : toward(["today", "calendar", "meals", "lists", "chores", "family"], V.tab, v); if (d) move(d); V.page = ""; V.tab = v; render(); scrollTo(0, 0); },
+  menu() { setMenu(!V.menu); },
+  tab(v) { if (v !== "family") V.open = false; const shut = V.menu; V.menu = false; if (shut) setTimeout(() => slideMenu(false)); const d = v === V.tab ? (V.page ? -1 : 0) : toward(["today", "calendar", "meals", "lists", "chores", "family"], V.tab, v); if (d) move(d); V.page = ""; V.tab = v; render(); scrollTo(0, 0); },
   view(v) { if (v !== V.view) move(toward(["day", "week", "month", "list"], V.view, v), true); V.view = v; render(); },
   step(v) { const n = +v; move(n, true); if (V.view === "month") { const d = utc(V.date.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); const s = iso(d); V.date = s.slice(0, 7) === today().slice(0, 7) ? today() : s; } else V.date = addDays(V.date, n * (V.view === "week" ? 7 : 1)); render(); },
   goToday() { if (V.date !== today()) move(V.date < today() ? 1 : -1, true); V.date = today(); render(); },
@@ -1937,6 +1958,7 @@ function idle() {
   $("#dim").hidden = !dim; if (dim) $("#dim").textContent = t12(nowHM()).replace(/ .M/, "");
   if (dim && $("#ring")) $("#dim").hidden = true;
   if (dim) stopShow(); else if (wall() && slides() && S.photos.length && quiet > 300000 && !dlg.open && S.mode === "app") startShow();
+  if (V.menu && quiet > 45000) setMenu(false);
   if (shared() && V.open && quiet > 180000) { if (dlg.open) closeD(); V.open = false; V.tab = "today"; render(); }
   if (wall() && quiet > 180000 && dlg.open && (D?.live || D?.kind === "search")) closeD();
   if (wall() && quiet > 180000 && !dlg.open && !document.activeElement?.value && V.tab !== "today" && S.mode === "app") { V.tab = "today"; V.date = today(); render(); }
