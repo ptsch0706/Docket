@@ -277,8 +277,13 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 #show .pic.on{opacity:1}
 #show .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #show .pic img:first-child{object-fit:cover;filter:blur(24px) brightness(.6);transform:scale(1.15)}
-#show .cap{position:absolute;left:28px;bottom:calc(24px + var(--bot));color:#fff;background:rgba(12,22,21,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px;padding:14px 20px;font-size:19px;max-width:calc(100% - 56px)}
-#show .cap strong{display:block;font:600 46px/1.05 var(--round);font-variant-numeric:tabular-nums}
+#show .cap{position:absolute;left:20px;right:20px;bottom:calc(20px + var(--bot));color:#fff;background:rgba(12,22,21,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:20px;padding:18px 24px;font-size:20px;line-height:1.3;display:flex;flex-wrap:wrap;gap:12px 28px}
+#show .cap .now1{flex:none}#show .cap strong{display:block;font:600 46px/1.05 var(--round);font-variant-numeric:tabular-nums;white-space:nowrap}
+#show .cap section{flex:1.1 1 0;min-width:0}#show .cap .wide1{flex-grow:1.45}#show .cap section:last-child:not(.wide1){flex-grow:.9}#show .cap h2{font-size:16px;font-weight:600;color:#a9c4be;margin:0 0 5px}
+#show .cap p{margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#show .cap .two1 p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#show .cap p:last-child{margin:0}#show .cap p.soft1,#show .cap p span{color:#c3d3cf}
+#show .cap i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 10px 0 2px;vertical-align:2px;background:var(--c,#fff);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+@media(max-width:1000px){#show .cap{font-size:18px}#show .cap .now1{flex:1 0 100%;display:flex;align-items:baseline;gap:14px}}
+@media(max-width:739px){#show .cap .only1{display:none}#show .cap{font-size:17px}#show .cap .now1{display:block}}
 
 @media(min-width:740px){
   .frame{flex-direction:row}
@@ -1182,10 +1187,16 @@ async function startShow() {
   };
   caption(); next();
 }
+/* Over the photos: the time, and what's left of today's events, meals, and chores */
 function caption() {
   const c = $("#show .cap"); if (!c) return;
-  const t = today(), up = onDay(allEvents(), t).find(o => o.first && !o.ev.allDay && o.ev.start > nowHM());
-  c.innerHTML = `<strong>${t12(nowHM())}</strong>${up ? `Next: ${esc(up.ev.title)} at ${t12(up.ev.start)}` : fmt(t, { weekday: "long", month: "long", day: "numeric" })}`;
+  const t = today(), hide = layout().hide, late = nowHM() >= "13:00", ld = late ? addDays(t, 1) : t;
+  const col = (title, rows, none, cls = "") => rows.length || none ? `<section class="${cls}"><h2>${title}</h2>${rows.length ? rows.slice(0, rows.length > 4 ? 3 : 4).join("") + (rows.length > 4 ? `<p class="soft1">${rows.length - 3} More</p>` : "") : `<p class="soft1">${none}</p>`}</section>` : "";
+  const all = onDay(allEvents(), t), ev = all.filter(o => o.ev.allDay || !o.last || (o.ev.end || o.ev.start) > nowHM()).map(o => `<p style="${evTint(o.ev)}"><i></i>${o.ev.allDay || !o.first ? "" : `<span>${t12(o.ev.start)}</span> `}${esc(o.ev.title)}</p>`);
+  const meals = mealsOn(t).map(m => `<p><span>${slotName(m.slot)}</span> ${esc(m.title)}</p>`).concat(eaters().map(p => [p, lunchOn(p, ld)]).filter(([, m]) => m?.items.length).map(([p, m]) => `<p><span>${esc(p.name)}'s Lunch${late ? " Tomorrow" : ""}</span> ${m.items.slice(0, 2).map(esc).join(", ")}</p>`));
+  const due = S.chores.filter(x => choreDue(x, t)), left = due.filter(x => !x.done?.[t]).sort((a, b) => a.title.localeCompare(b.title)).map(x => { const p = S.family.people[x.pid]; return `<p style="${p ? tint(p.color) : ""}"><i></i>${esc(x.title)}</p>`; });
+  const html = `<div class="now1"><strong>${clockNow()}</strong>${fmt(t, { weekday: "long", month: "long", day: "numeric" })}</div>${col("Today", ev, all.length ? "No More Events" : "No Events", "wide1")}${hide.has("meals") ? "" : col("Meals", meals, "", "only1 two1")}${hide.has("chores") ? "" : col("Chores", left, due.length ? "All Completed" : "", "only1")}`;
+  if (c.dataset.h !== html) { c.dataset.h = html; c.innerHTML = html; }
 }
 function stopShow() { if (!showing) return; clearTimeout(showing.t); showing = null; const el = $("#show"); el.hidden = true; el.innerHTML = ""; }
 
@@ -1246,11 +1257,11 @@ function render() {
   const top = S.mode === "app" && ($("#app main .dayhead") || $("#app main .head"));
   if (top) top.insertAdjacentHTML("afterbegin", `<button class="round menub" data-a="menu" aria-label="Menu" aria-expanded="${V.menu}">${ico("menu")}</button>`);
   playGlide();
-  if (S.mode === "app") { loadWx(); loadCals(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
+  if (S.mode === "app") { loadWx(); loadCals(); if (showing) caption(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1445,7 +1456,7 @@ function pushBox() {
 const ipadBox = () => `${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings, chores, routines, and rewards with a passcode." }) : ""}
   ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
   ${DEVICE() && wall() && !store.demo ? group(valueRow("Keep Screen On", lit() ? "On" : "Unavailable"), { foot: `${lit() ? "Docket is asking this iPad to stay on." : "This iPad isn't letting Docket keep the screen on."} If the screen still turns off, go to Settings > Display & Brightness > Auto-Lock and choose Never.` }) : ""}
-  ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}`;
+  ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity, with the time and today's events, meals, and chores." }) : ""}`;
 const photoBox = () => `${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<button type="button" class="row act" data-a="addPhotos" ${V.adding ? "disabled" : ""}>${V.adding || "Add Photos"}</button>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}`;
 const backupBox = () => `${group(valueRow("Last Backup", S.family.backupAt ? nice(ymd(new Date(S.family.backupAt))) : "None") + actRow("backNow", "Back Up Now") + actRow("backFile", "Save a Copy") + actRow("restore", "Restore"), { foot: "Docket backs up every week and keeps the last 4 backups. Photos aren't included." })}`;
 const accountBox = () => `${group(`<div class="row"><span class="txt">${esc(S.user.email)}</span></div>` + actRow("signOut", "Sign Out"))}${group(actRow("leave", "Delete Account", "red"), { foot: "Permanently deletes your account." })}`;
