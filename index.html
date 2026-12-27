@@ -238,6 +238,15 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 #ring{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(12px + var(--top));width:min(440px,calc(100vw - 24px));background:var(--chrome);color:#fff;border-radius:22px;padding:14px 14px 14px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 30px rgba(0,0,0,.28)}
 #ring div{flex:1;min-width:0;overflow-wrap:anywhere}#ring b{display:block;font-size:19px;font-weight:600}#ring button{background:#fff;color:#17312e;border-radius:99px;font-weight:600;padding:0 20px;min-height:46px}#ring button+button,#ring button.more1{background:rgba(255,255,255,.18);color:#fff;padding:0 14px}
 
+/* Loading: the days of the calendar fill in, then today pulses until everything is ready */
+.boot{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100dvh;padding-bottom:8vh;background:var(--bg)}
+#boot{position:fixed;inset:0;z-index:100;transition:opacity .35s}#boot.off{opacity:0;pointer-events:none}
+.boot svg{width:124px;height:124px;display:block}.boot h1{font-size:30px}
+.days1>*{opacity:0;transform-box:fill-box;transform-origin:center;animation:day .32s cubic-bezier(.3,1.4,.6,1) forwards}
+.now .halo{transform-box:fill-box;transform-origin:center;animation:halo 1.3s ease-in-out 1.1s infinite}
+@keyframes day{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes halo{50%{transform:scale(1.28);opacity:.55}}
+
 /* Welcome */
 .gate{max-width:440px;margin:0 auto;padding:calc(56px + var(--top)) 20px 40px;width:100%;text-align:center}
 .gate .logo{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 18px}
@@ -280,10 +289,12 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
   .num{font-size:140px}.dayhead h1{font-size:36px}.clock{font-size:34px}
   .sheet .ev{padding:13px 18px;font-size:19px}.sheet .ev .sub{font-size:16px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.days1>*,.now .halo{animation:none;opacity:1}}
 </style>
 </head>
 <body>
+<!-- The loading screen. It is part of the page itself and is never redrawn, so it can't flash -->
+<div id="boot" class="boot" role="status" aria-label="Loading Docket"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="114" fill="#19332f"/><path d="M144 119H368a32 32 0 0 1 32 32V178H112V151a32 32 0 0 1 32-32zM112 185H400V374a32 32 0 0 1-32 32H144a32 32 0 0 1-32-32z" fill="#dee9e5"/><path d="M167 98v44M345 98v44" stroke="#19332f" stroke-width="36" stroke-linecap="round"/><path d="M167 102v38M345 102v38" stroke="#dee9e5" stroke-width="22" stroke-linecap="round"/><g class="days1" fill="#fcfcfc"><rect x="239" y="208" width="34" height="34" rx="7" style="animation-delay:0.12s"/><rect x="288" y="208" width="34" height="34" rx="7" style="animation-delay:0.17s"/><rect x="337" y="208" width="34" height="34" rx="7" style="animation-delay:0.22s"/><rect x="141" y="254" width="34" height="34" rx="7" style="animation-delay:0.27s"/><rect x="190" y="254" width="34" height="34" rx="7" style="animation-delay:0.32s"/><rect x="239" y="254" width="34" height="34" rx="7" style="animation-delay:0.37s"/><g class="now" style="animation-delay:0.42s"><rect class="halo" x="283" y="249" width="44" height="44" rx="12" fill="#afc3c1"/><rect x="288" y="254" width="34" height="34" rx="8" fill="#fcfcfc"/><rect x="293" y="259" width="24" height="24" rx="5" fill="#a5bfb9"/></g><rect x="337" y="254" width="34" height="34" rx="7" style="animation-delay:0.47s"/><rect x="141" y="301" width="34" height="34" rx="7" style="animation-delay:0.52s"/><rect x="190" y="301" width="34" height="34" rx="7" style="animation-delay:0.57s"/><rect x="239" y="301" width="34" height="34" rx="7" style="animation-delay:0.62s"/><rect x="288" y="301" width="34" height="34" rx="7" style="animation-delay:0.67s"/><rect x="337" y="301" width="34" height="34" rx="7" style="animation-delay:0.72s"/><rect x="141" y="347" width="34" height="34" rx="7" style="animation-delay:0.77s"/><rect x="190" y="347" width="34" height="34" rx="7" style="animation-delay:0.82s"/><rect x="239" y="347" width="34" height="34" rx="7" style="animation-delay:0.87s"/><rect x="288" y="347" width="34" height="34" rx="7" style="animation-delay:0.92s"/></g></svg><h1>Docket</h1></div>
 <div id="app"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" popover="manual" role="status"></div>
@@ -1031,7 +1042,7 @@ function setShared(on) {
 }
 
 /* Show the loading screen for twice as long as loading takes: at least a second, adding no more than 1.5 */
-let bootAt = 0, bootEnd = 0;
+let bootAt = 0, bootEnd = 0; const BOOT = $("#boot").innerHTML;
 function booting() {
   if (store?.demo) return false; const now = performance.now(); bootAt ||= now;
   if (S.mode === "loading") return false;
@@ -1039,7 +1050,9 @@ function booting() {
   return now < bootEnd;
 }
 function render() {
-  if (booting()) { if (!$(".gate")) $("#app").innerHTML = gate("loading"); return; }
+  if (booting()) return; const cover = $("#boot");
+  if (S.mode === "loading") { if (!cover && !$("#app>.boot")) $("#app").innerHTML = `<div class="boot" role="status" aria-label="Loading Docket">${BOOT}</div>`; return; }
+  if (cover && !cover.classList.contains("off")) { cover.classList.add("off"); setTimeout(() => cover.remove(), 400); }
   if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = V.jumpWeek ? "week" : "day"; V.date = V.jump; V.jump = null; }
   const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
@@ -1048,7 +1061,7 @@ function render() {
   if (S.mode === "app") { loadWx(); loadCals(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const VERSION = "3.2.1";
+const VERSION = "3.2.2";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1248,10 +1261,9 @@ function vFamily() {
 
 /* Before the app opens: sign in, create, claim */
 const input = (attrs, ph) => `<div class="f"><input ${attrs} placeholder="${ph}" aria-label="${ph}"></div>`;
-function gate(m = S.mode) {
-  const wrap = (title, text, rest = "") => `<div class="gate"><img class="logo" src="icon.png" alt=""><h1>${title}</h1><p>${text}</p>${rest}</div>`;
+function gate() {
+  const m = S.mode, wrap = (title, text, rest = "") => `<div class="gate"><img class="logo" src="icon.png" alt=""><h1>${title}</h1><p>${text}</p>${rest}</div>`;
   const out = l => `<button type="button" class="text" data-a="signOut">${l}</button>`, gerr = '<p class="err" id="gerr" role="alert"></p>';
-  if (m === "loading") return wrap("Docket", "Loading...");
   if (m === "error") return wrap("Unable to Load", esc(S.error), `<div class="acts"><button class="btn wide" data-a="retry">Try Again</button>${S.user ? out("Sign Out") : ""}</div>`);
   if (m === "badlink") return wrap("Invitation Expired", "Invitations can be used once and expire after 7 days. Ask for a new one, then open the link.", out("Sign Out"));
   if (m === "claim") return wrap(`Welcome, ${esc(S.invite.name)}`, `You've been invited to join your family on Docket. Your profile will be linked to ${esc(S.user.email)}.`, `${gerr}<div class="acts"><button class="btn wide" data-a="claim">Join Family</button>${out("Use a Different Account")}</div>`);
