@@ -483,7 +483,8 @@ function shop(meals) {
 }
 
 /* ============ School lunch ============
-   Reads the district's public Nutrislice menu, straight from the site or through docket-push. */
+   The district's public Nutrislice menu, fetched by docket-push because the school's site
+   doesn't let other websites read it directly. */
 const SCHOOLS = { "elementary-schools": "Hillsborough elementary schools", "k-8-schools": "Hillsborough K-8 schools", "middle-schools": "Hillsborough middle schools", "high-schools": "Hillsborough high schools" };
 const lunches = {}, lunchBusy = {};
 const monday = s => addDays(s, dow(s) === 0 ? -6 : 1 - dow(s));
@@ -496,9 +497,8 @@ function cleanMenu(d) {
 async function loadLunch(school, mon) {
   const k = `fc-lunch-${school}-${mon}`; if (lunchBusy[k]) return; lunchBusy[k] = true;
   try {
-    const [y, m, d] = mon.split("-"), urls = [`https://sdhc.api.nutrislice.com/menu/api/weeks/digest/school/${school}/menu-type/lunch-2/date/${y}/${m}/${d}?format=json`, `${PUSH_URL}/lunch?school=${school}&date=${mon}`];
     let days = null;
-    for (const u of urls) { try { const r = await fetch(u); if (r.ok) { days = cleanMenu(await r.json()); break; } } catch {} }
+    try { const r = await fetch(`${PUSH_URL}/lunch?school=${school}&date=${mon}`); if (r.ok) days = cleanMenu(await r.json()); } catch {}
     const had = lunches[k]; lunches[k] = days ? { at: Date.now(), days } : { at: Date.now() - 11.5 * 3600000, days: had?.days || {}, failed: !had?.days };
     if (days) local.set(k, JSON.stringify(lunches[k]));
   } finally { lunchBusy[k] = false; }
@@ -574,7 +574,7 @@ async function sendAlerts() {
 async function findPush() {
   if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < 10000) return; keyAt = Date.now();
   try { const r = await fetch(PUSH_URL + "/key"); S.pushKey = r.ok ? (await r.json()).key || null : null; } catch { S.pushKey = null; }
-  if (S.pushKey) planAlerts(); if (V.tab === "family" && !dlg.open) render();
+  if (S.pushKey) { planAlerts(); for (const k in lunches) if (lunches[k].failed) delete lunches[k]; } if (["family", "today", "meals"].includes(V.tab) && !dlg.open) render();
 }
 const register = sub => pushApi("/device", { device: local.get("fc-dev"), sub: sub.toJSON(), shared: shared() });
 async function pushOn() {
@@ -685,7 +685,7 @@ const planRow = s => `<div class="row"><button class="txt plan" style="padding-l
 function lunchNote(days) {
   if (!eaters().length || eaters().some(p => days.some(s => lunchOn(p, s)?.items.length))) return "";
   const bad = eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed);
-  return `<p class="none">${bad ? "The school lunch menu couldn't be loaded. Docket will try again later." : "No school lunch menu is posted for this week."}</p>`;
+  return `<p class="none">${bad ? (S.pushKey ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches will show here once docket-push is set up.") : "No school lunch menu is posted for this week."}</p>`;
 }
 function vMeals() {
   const sun = addDays(V.week, -dow(V.week)), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(sun, i)), sm = { month: "short", day: "numeric" };
