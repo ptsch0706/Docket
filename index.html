@@ -139,7 +139,7 @@ dialog form,.pane{padding:18px 18px calc(20px + var(--bot));display:grid;gap:16p
 label,.lab{display:grid;gap:5px;font-weight:600;font-size:15px;min-width:0}
 fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.switch:has(.small){padding:8px 0}
 .switch input{appearance:none;-webkit-appearance:none;width:52px;height:32px;min-height:0;border-radius:99px;background:#9fb1ad;border:0;padding:0;position:relative;flex:none;transition:background .15s}
 .switch input::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
 .switch input:checked{background:var(--ink)}.switch input:checked::after{left:23px}
@@ -172,6 +172,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;font-siz
 .thumbs div{position:relative;aspect-ratio:1}.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .thumbs button{position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:start end;padding:4px}
 .thumbs button span{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}.thumbs svg{width:14px;height:14px}
+.pin{-webkit-text-security:disc;letter-spacing:.35em;font-weight:700}
 .file{position:relative;display:inline-flex;align-items:center}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .file:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -486,7 +487,7 @@ async function pushOn() {
   let sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe();
   sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   const id = local.get("fc-dev") || newId();
-  await store.save("devices", id, { uid: S.user.uid, sub: sub.toJSON(), at: Date.now() });
+  await store.save("devices", id, { uid: S.user.uid, sub: sub.toJSON(), at: Date.now(), shared: shared() });
   local.set("fc-dev", id); local.set("fc-end", sub.endpoint);
 }
 async function pushOff() {
@@ -536,11 +537,21 @@ function caption() {
 function stopShow() { if (!showing) return; clearTimeout(showing.t); showing = null; const el = $("#show"); el.hidden = true; el.innerHTML = ""; }
 
 /* ============ Screens ============ */
-const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today() };
-const wall = () => local.get("fc-wall") === "1";
+const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today(), open: false };
+const shared = () => local.get("fc-shared") === "1", locked = () => shared() && !V.open;
+const wall = () => shared() || local.get("fc-wall") === "1";
+/* The PIN only stops casual taps. It is stored scrambled, on this device only. */
+async function pinHash(pin, salt) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin)); return salt + ":" + Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join(""); }
+const pinOk = async pin => { const h = local.get("fc-pin") || ""; return h === await pinHash(pin, h.split(":")[0]); };
+let pinMisses = 0, pinWait = 0;
+function setShared(on) {
+  local.set("fc-shared", on ? "1" : null); if (!on) local.set("fc-pin", null);
+  V.open = false; if (pushIsOn()) store.save("devices", local.get("fc-dev"), { shared: on }).catch(console.error);
+  awake();
+}
 
 function render() {
-  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.view = "day"; V.date = V.jump; V.jump = null; }
+  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = "day"; V.date = V.jump; V.jump = null; }
   const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
   const html = S.mode === "app" ? shell() : gate(); drawing = true; try { $("#app").innerHTML = html; } finally { drawing = false; }
@@ -655,14 +666,16 @@ function pushBox() {
   if (!canPush()) return p("On iPhone and iPad, add Docket to your Home Screen, then open it from there to turn on reminders.");
   if (!S.family.pushKey) return p("The reminder service isn't running yet. Finish the reminder setup in Firebase, then come back here.");
   if (Notification.permission === "denied") return p("Notifications are blocked for Docket. Allow them in the Settings app, under Notifications.");
-  if (pushIsOn()) return p("On for this device. You'll be reminded about events that are for you or for everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
+  if (pushIsOn()) return p(shared() ? "On for this iPad. It gets reminders for everyone's events." : "On for this device. You'll be reminded about events that are for you or for everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
   return p("Get a notification on this device before events.") + '<div class="acts"><button class="btn" data-a="pushOn">Turn on reminders</button></div>';
 }
 function vFamily() {
-  const mine = S.family.members[S.user.uid];
+  if (locked()) return `<div class="head"><h1>${esc(S.family.name)}</h1></div><div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<div class="person">${disc(p)}<div><b>${esc(p.name)}</b></div></div>`).join("")}</div></section><section><p class="soft" style="margin:0 0 10px">This is a shared iPad. Family settings need the PIN.</p><button class="btn" data-a="unlock">Unlock settings</button></section></div>`;
+  const mine = shared() ? null : S.family.members[S.user.uid];
   return `<div class="head"><h1>${esc(S.family.name)}</h1><button class="btn plain" data-a="renameFam">Rename</button></div>
   <div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<button class="person" data-a="person" data-id="${p.id}">${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${p.id === mine ? "You" : p.uid ? "Joined" : "Hasn't joined yet"}, ${COLORS[p.color]?.[1].toLowerCase()}</div></div>${ico("right").replace("<svg", '<svg width="20" height="20"')}</button>`).join("")}</div><button class="link" data-a="newPerson">Add a person</button></section>
-  <section><h2>This device</h2><label class="switch"><span>Wall display<div class="soft small" style="font-weight:400">Keeps the screen on, shows a clock, dims from 9 PM to 6 AM and returns to Today when left alone.</div></span><input type="checkbox" data-c="wall" ${wall() ? "checked" : ""}></label>
+  <section><h2>This device</h2><label class="switch"><span>Shared iPad<div class="soft small" style="font-weight:400">For an iPad everyone uses. Turns on Wall display, asks who things are for, and puts Family settings behind a PIN.</div></span><input type="checkbox" data-c="shared" ${shared() ? "checked" : ""}></label>
+  ${shared() ? "" : `<label class="switch"><span>Wall display<div class="soft small" style="font-weight:400">Keeps the screen on, shows a clock, dims from 9 PM to 6 AM and returns to Today when left alone.</div></span><input type="checkbox" data-c="wall" ${wall() ? "checked" : ""}></label>`}
   ${wall() ? `<label class="switch"><span>Photos when idle<div class="soft small" style="font-weight:400">Starts after 5 minutes without a touch. Tap to go back.</div></span><input type="checkbox" data-c="slides" ${slides() ? "checked" : ""}></label>` : ""}</section>
   <section><h2>Reminders</h2>${pushBox()}</section>
   <section><h2>Photos</h2><p class="soft small" style="margin:4px 0 0">${S.photos.length} of ${MAXPHOTOS}. Only your family can see them. Location details are removed.</p>${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<div class="acts"><label class="btn plain file">${V.adding || "Add photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? '<button class="btn plain" data-a="show">Start slideshow</button>' : ""}</div></section>
@@ -698,10 +711,10 @@ function drawD() {
 }
 const DLG = {
   event() {
-    const e = D.e, all = !e.people.length;
+    const e = D.e, all = !e.people.length && !D.ask;
     return `<form data-f="event">${dh(D.id ? "Edit event" : "New event")}
     <label>Title<input name="title" required maxlength="120" value="${esc(e.title)}" autocomplete="off"></label>
-    <fieldset><legend>Who</legend><div class="who"><button type="button" data-a="dwho" data-v="" aria-pressed="${all}">Everyone</button>${persons().map(p => `<button type="button" data-a="dwho" data-v="${p.id}" aria-pressed="${e.people.includes(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
+    <fieldset><legend>${shared() && !D.id ? "Who's this for?" : "Who"}</legend><div class="who"><button type="button" data-a="dwho" data-v="" aria-pressed="${all}">Everyone</button>${persons().map(p => `<button type="button" data-a="dwho" data-v="${p.id}" aria-pressed="${e.people.includes(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
     <label class="switch">All day<input type="checkbox" name="allDay" data-c="redraw" ${e.allDay ? "checked" : ""}></label>
     <div class="two"><label>Starts<input type="date" name="date" required data-c="evDate" value="${e.date}"></label>${e.allDay ? `<label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label>` : `<label>Time<input type="time" name="start" required data-c="evStart" value="${e.start}"></label>`}</div>
     ${e.allDay ? "" : `<div class="two"><label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label><label>Time<input type="time" name="end" required value="${e.end}"></label></div>`}
@@ -745,9 +758,15 @@ const DLG = {
     <label>Recipe link (optional)<input name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" placeholder="https://"></label>
     ${err()}<button class="btn wide">${D.id ? "Save changes" : "Save meal"}</button>${D.id ? `${D.orig.items?.length ? '<button type="button" class="btn plain wide" data-a="shopMeal">Add ingredients to groceries</button>' : ""}<button type="button" class="btn danger wide" data-a="mealDel">Delete meal</button>` : ""}</form>`;
   },
-  whoDid() { return `<div class="pane">${dh("Who did it?")}<p style="margin:0">${esc(D.c.title)}, ${D.c.stars} star${D.c.stars === 1 ? "" : "s"}</p><div class="who">${persons().map(p => `<button data-a="did" data-v="${p.id}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`; },
+  whoDid() {
+    const own = persons().find(p => p.id === D.c.pid), rest = persons().filter(p => p.id !== own?.id);
+    return `<div class="pane">${dh("Who did it?")}<p style="margin:0">${esc(D.c.title)}, ${D.c.stars} star${D.c.stars === 1 ? "" : "s"}</p>${own ? `<button class="btn wide" data-a="did" data-v="${own.id}">${esc(own.name)} did it</button>${rest.length ? '<p class="soft" style="margin:0">Or someone else:</p>' : ""}` : ""}<div class="who">${rest.map(p => `<button data-a="did" data-v="${p.id}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`;
+  },
   reward() { return `<form data-f="reward">${dh(D.id ? "Edit reward" : "New reward")}<label>Reward<input name="title" required maxlength="80" value="${esc(D.title)}" autocomplete="off"></label><label>Cost in stars<input name="cost" type="number" inputmode="numeric" required min="1" max="999" value="${esc(D.cost)}"></label><button class="btn wide">${D.id ? "Save changes" : "Add reward"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="rewardDel">Delete reward</button>' : ""}</form>`; },
   redeem() { return `<div class="pane">${dh("Redeem reward")}<p style="margin:0">${esc(D.r.title)} costs ${D.r.cost} star${D.r.cost === 1 ? "" : "s"}. Who's spending them?</p><div class="rows">${persons().map(p => { const b = balance(p.id), ok = b >= D.r.cost; return `<button class="person" data-a="spend" data-v="${p.id}" ${ok ? "" : 'disabled style="opacity:.55"'}>${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${ok ? "Has enough" : `Needs ${D.r.cost - b} more`}</div></div>${stars(b)}</button>`; }).join("")}</div></div>`; },
+  setpin() { return `<form data-f="setpin">${dh("Set up a shared iPad")}<p style="margin:0">Choose a 4-digit PIN for Family settings on this iPad.</p><div class="two"><label>PIN<input class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"></label><label>PIN again<input class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"></label></div>${err()}<button class="btn wide">Turn on Shared iPad</button></form>`; },
+  pin() { return `<form data-f="pin">${dh("Enter PIN")}<label>4-digit PIN<input class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off" autofocus></label>${err()}<button class="btn wide">Unlock settings</button>${store.demo ? "" : '<button type="button" class="link" data-a="forgot">I forgot the PIN</button>'}</form>`; },
+  forgot() { return `<form data-f="forgot">${dh("Forgot the PIN?")}<p style="margin:0">Enter the password for ${esc(S.user.email)}. That turns off Shared iPad, and you can set it up again with a new PIN.</p><label>Password<input name="password" type="password" required autocomplete="current-password"></label>${err()}<button class="btn wide">Turn off Shared iPad</button></form>`; },
   import() { return `<form data-f="import">${dh("Import from Apple Calendar")}<p style="margin:0">Run the Calendar Export script in Scriptable first. It copies your events, so you can paste them here.</p><label>Copied events<textarea name="data" rows="5" required placeholder="Paste here"></textarea></label><p class="soft small" style="margin:0">Events come in for everyone. Open one to change who it's for. Importing twice won't create duplicates.</p>${err()}<button class="btn wide">Import events</button></form>`; },
 };
 /* Copy typed values into the draft before redrawing */
@@ -841,24 +860,24 @@ const find = (k, id) => S[k].find(x => x.id === id);
 const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} already has that color. Pick another.`); };
 
 const ACT = {
-  tab(v) { V.tab = v; render(); scrollTo(0, 0); },
+  tab(v) { if (v !== "family") V.open = false; V.tab = v; render(); scrollTo(0, 0); },
   view(v) { V.view = v; render(); },
   step(v) { const n = +v; if (V.view === "month") { const d = utc(V.date.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); const s = iso(d); V.date = s.slice(0, 7) === today().slice(0, 7) ? today() : s; } else V.date = addDays(V.date, n * (V.view === "week" ? 7 : 1)); render(); },
   goToday() { V.date = today(); render(); },
   pick(v) { V.date = v; render(); }, openDay(v) { V.date = v; V.view = "day"; render(); },
   filter(v) { V.hide.has(v) ? V.hide.delete(v) : V.hide.add(v); render(); },
-  newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "", remind: "30" } }); },
+  newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", ask: shared(), e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "", remind: "30" } }); },
   event(occ, id) { const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
   evDel() { const { id, orig, occ } = D; if (orig.repeat) return openD({ kind: "scope", what: "delete", id, orig, occ }); store.del("events", id); closeD(); toast("Deleted", () => store.put("events", id, orig)); },
   scope(v) { saveScope(v); },
-  dwho(v) { sync(); const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
+  dwho(v) { sync(); D.ask = false; D.err = ""; const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
   dday(v) { sync(); const o = D.e || D.c, n = +v; o.days = o.days.includes(n) ? o.days.filter(x => x !== n) : [...o.days, n]; drawD(); },
   cwho(v) { sync(); D.c.pid = v || null; drawD(); },
   close() { closeD(); },
   newChore() { openD({ kind: "chore", c: { title: "", pid: null, freq: "daily", days: [dow(today())], date: today(), stars: 0 } }); },
   chore(_, id) { const c = find("chores", id); if (c) openD({ kind: "chore", id, orig: structuredClone(c), c: { ...structuredClone(c), days: c.days?.length ? [...c.days] : [dow(today())] } }); },
   choreDel() { const { id, orig } = D; store.del("chores", id); closeD(); toast("Deleted", () => store.put("chores", id, orig)); },
-  choreTick(day, id) { const c = find("chores", id); if (!c) return; if (!c.done?.[day] && c.stars && !S.family.people[c.pid]) return openD({ kind: "whoDid", c: structuredClone(c), day }); tickChore(c, day, c.pid); },
+  choreTick(day, id) { const c = find("chores", id); if (!c) return; if (!c.done?.[day] && c.stars && (shared() || !S.family.people[c.pid])) return openD({ kind: "whoDid", c: structuredClone(c), day }); tickChore(c, day, c.pid); },
   did(pid) { const c = find("chores", D.c.id), day = D.day; closeD(); if (c && !c.done?.[day]) tickChore(c, day, pid); },
   newReward() { openD({ kind: "reward", title: "", cost: 10 }); },
   reward(_, id) { const x = find("rewards", id); openD({ kind: "reward", id, title: x.title, cost: x.cost }); },
@@ -873,7 +892,7 @@ const ACT = {
   shopWeek() { const sun = addDays(V.week, -dow(V.week)), sat = addDays(sun, 6); shop(S.meals.filter(m => m.date >= sun && m.date <= sat && m.date >= today() && m.items?.length && !m.added)); },
   async pushOn() { await pushOn(); render(); toast("Reminders are on"); }, async pushOff() { await pushOff(); render(); toast("Reminders are off"); },
   async pushTest() { await store.save("devices", local.get("fc-dev"), { test: Date.now() }); toast("Test sent. It can take a minute."); },
-  show() { startShow(); },
+  show() { startShow(); }, unlock() { openD({ kind: "pin" }); }, forgot() { openD({ kind: "forgot" }); },
   async photoDel(_, id) { if (confirm("Delete this photo?")) await store.delPhoto(id); },
   itemTick(_, id) { const i = find("items", id); if (i) store.patch("items", id, { done: !i.done }); },
   itemDel(_, id) { const i = structuredClone(find("items", id)); store.del("items", id); toast("Deleted", () => store.put("items", id, i)); },
@@ -891,7 +910,7 @@ const ACT = {
   import() { openD({ kind: "import" }); },
   authMode(v) { V.auth = v; render(); },
   async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Type your email first, then tap Reset my password."); await store.reset(m); gErr("If that email has an account, a reset link is on its way. Check spam too."); },
-  async signOut() { V.auth = null; await store.signOut(); }, retry() { store ? store.retry() : location.reload(); },
+  async signOut() { V.auth = null; await store.signOut(); local.set("fc-shared", null); local.set("fc-pin", null); V.open = false; }, retry() { store ? store.retry() : location.reload(); },
   async claim() { await store.claim(); },
 };
 document.addEventListener("click", async e => {
@@ -904,6 +923,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const c = e.target.dataset?.c; if (!c || drawing) return;
   if (c === "wall") { local.set("fc-wall", e.target.checked ? "1" : null); awake(); render(); return; }
+  if (c === "shared") { const on = e.target.checked; e.target.checked = !on; if (on) openD({ kind: "setpin" }); else { setShared(false); V.open = false; render(); toast("Shared iPad is off"); } return; }
   if (c === "slides") { local.set("fc-slides", e.target.checked ? null : "0"); return; }
   if (c === "photos") { addPhotos([...e.target.files]); return; }
   if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; drawD(); } return; }
@@ -921,7 +941,7 @@ document.addEventListener("submit", async e => {
     if (k === "item") { const i = f.querySelector("input"), text = i.value.trim(); if (text) { i.value = ""; store.put("items", newId(), { listId: f.dataset.id, text: text.slice(0, 200), done: false, at: Date.now() }); } }
     if (k === "event") {
       const d = D.e;
-      if (!d.title.trim()) throw new Error("Give the event a title.");
+      if (!d.title.trim()) throw new Error("Give the event a title."); if (D.ask) throw new Error("Choose who it's for, or Everyone.");
       if (d.endDate < d.date || (!d.allDay && d.endDate === d.date && d.end < d.start)) throw new Error("The end is before the start.");
       if (d.freq.startsWith("weekly") && !d.days.length) throw new Error("Pick at least one day.");
       if (d.freq && d.until && d.until < d.date) throw new Error("The last day is before the event starts.");
@@ -945,6 +965,13 @@ document.addEventListener("submit", async e => {
       const v = { date: m.date, slot: m.slot, title: m.title.trim(), link, items, added: !!D.orig?.added && JSON.stringify(D.orig.items) === JSON.stringify(items) };
       if (D.id && id !== D.id) store.del("meals", D.id); store.put("meals", id, v); closeD(); toast("Saved");
     }
+    if (k === "setpin") { const { pin, pin2 } = D; if (!/^\d{4}$/.test(pin)) throw new Error("Use 4 numbers."); if (pin !== pin2) throw new Error("Those PINs don't match."); local.set("fc-pin", await pinHash(pin, newId(8))); setShared(true); closeD(); ACT.tab("today"); toast("Shared iPad is on"); }
+    if (k === "pin") {
+      const left = Math.ceil((pinWait - Date.now()) / 1000); if (left > 0) throw new Error(`Too many tries. Wait ${left} seconds.`);
+      if (await pinOk(D.pin)) { pinMisses = 0; V.open = true; closeD(); render(); }
+      else { if (++pinMisses >= 5) { pinMisses = 0; pinWait = Date.now() + 60000; } f.pin.value = ""; throw new Error("That's not the PIN."); }
+    }
+    if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad is off"); }
     if (k === "fam") { await store.rename(D.name.trim() || S.family.name); closeD(); }
     if (k === "person") {
       const { id, color } = D, name = D.name.trim(); if (!name) throw new Error("Type a name.");
@@ -969,6 +996,7 @@ function idle() {
   const h = new Date().getHours(), quiet = Date.now() - touched, dim = wall() && (h >= 21 || h < 6) && quiet > 60000;
   $("#dim").hidden = !dim; if (dim) $("#dim").textContent = t12(nowHM()).replace(/ .M/, "");
   if (dim) stopShow(); else if (wall() && slides() && S.photos.length && quiet > 300000 && !dlg.open && S.mode === "app") startShow();
+  if (shared() && V.open && quiet > 180000) { if (dlg.open) closeD(); V.open = false; V.tab = "today"; render(); }
   if (wall() && quiet > 180000 && !dlg.open && !document.activeElement?.value && V.tab !== "today" && S.mode === "app") { V.tab = "today"; V.date = today(); render(); }
   const typing = document.activeElement?.matches?.("select,input[type=date],input[type=time]");
   if (minute !== nowHM() && !typing) { minute = nowHM(); caption(); if (day !== today()) { if (V.date === day) V.date = today(); day = today(); } if (S.mode === "app") render(); }

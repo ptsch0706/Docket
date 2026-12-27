@@ -89,7 +89,7 @@ exports.sendReminders = onSchedule({ schedule: "every 1 minutes", maxInstances: 
       });
       if (!job) continue;
       const who = new Set(audience(job.ev, job.fam));
-      const devices = (await db.collection(`families/${job.family}/devices`).get()).docs.filter(d => who.has(d.data().uid));
+      const devices = (await db.collection(`families/${job.family}/devices`).get()).docs.filter(d => d.data().shared || who.has(d.data().uid)); // a shared iPad hears about everyone
       await send(devices, { ...message(job.ev, job.start, job.tz, now), tag: job.tag, date: job.start });
     } catch (e) { console.error("Reminder failed", r.id, e); }
   }
