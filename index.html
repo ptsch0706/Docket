@@ -356,8 +356,8 @@ const evPeople = ev => persons().filter(p => (ev.people || []).includes(p.id));
 const evTint = ev => { const w = evPeople(ev); return w.length === 1 ? tint(w[0].color) : ""; };
 
 /* ============ Storage: preview (memory) or Firebase ============ */
-const S = { mode: "loading", user: null, family: null, events: [], lists: [], items: [], chores: [], meals: [], rewards: [], wallets: [], photos: [], routines: [], backups: null };
-const KINDS = ["events", "lists", "items", "chores", "meals", "rewards", "wallets", "photos", "routines"];
+const S = { mode: "loading", user: null, family: null, events: [], lists: [], items: [], chores: [], meals: [], rewards: [], wallets: [], photos: [], routines: [], cals: [], backups: null };
+const KINDS = ["events", "lists", "items", "chores", "meals", "rewards", "wallets", "photos", "routines", "cals"];
 let store;
 
 function setPath(obj, path, v) {
@@ -385,6 +385,7 @@ function demoStore() {
   S.events.find(x => x.title === "Weekend Away").countdown = true;
   people[A].bday = addDays(t, 12).slice(5); S.family.place = { name: "Orlando, Florida", lat: 28.54, lon: -81.38 };
   S.routines = [["Morning Routine", "morning", MORNING], ["Bedtime Routine", "evening", BEDTIME]].map(([title, part, steps], i) => ({ id: "r" + i, title, part, pid: "kid", days: [0, 1, 2, 3, 4, 5, 6], stars: 2, steps: steps.map((text, n) => ({ id: "s" + n, text, pic: guessPic(text) })), done: {} }));
+  S.cals = [{ id: "school", kind: "hcps", name: "", url: "", people: ["kid"], early: true }];
   const pics = {}, saves = [];
   S.mode = "app";
   const again = () => render();
@@ -398,7 +399,7 @@ function demoStore() {
     async addPhoto(id, meta, data) { pics[id] = data; S.photos = [...S.photos, { ...meta, id }]; again(); },
     async photo(id) { return pics[id]; }, async delPhoto(id) { this.del("photos", id); }, async fold() {},
     async people(fn) { const n = structuredClone(S.family.people); fn(n); S.family.people = n; again(); },
-    async rename(name) { S.family.name = name; again(); }, async fam(d) { Object.assign(S.family, d); again(); },
+    async rename(name) { S.family.name = name; again(); }, async fam(d) { for (const f in d) setPath(S.family, f, d[f]); again(); },
     async snapshot() { return packBackup(S); }, async saveBackup(b) { saves.unshift({ date: b.date, at: b.at, data: JSON.stringify(b) }); S.family.backupAt = b.at; again(); }, async backups() { return saves; },
     async invite() { throw new Error("Invitations are available after you sign in."); },
   };
@@ -425,7 +426,7 @@ async function firebaseStore(cfg) {
     const lost = e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); };
     stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); planAlerts(); findPush();
       if (!S.family.tz && S.family.members?.[S.user?.uid] && !zoned) { zoned = true; F.updateDoc(famRef(), { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York" }).catch(console.error); } }, lost));
-    const take = (k, q) => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); };
+    const take = (k, q) => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); if (["chores", "meals", "cals"].includes(k)) planAlerts(); };
     for (const k of KINDS) if (k !== "events") stops.push(F.onSnapshot(F.collection(db, "families", id, k), q => take(k, q), lost));
     /* For events, also learn when the list is confirmed by the server, so alerts are never planned from an old copy */
     let first = true;
@@ -445,7 +446,7 @@ async function firebaseStore(cfg) {
   const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); });
 
   U.onAuthStateChanged(auth, u => {
-    stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; S.live = false; S.sent = null; pushChecked = false; KINDS.forEach(k => S[k] = []);
+    stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; S.live = false; S.sent = null; pushChecked = false; KINDS.forEach(k => S[k] = []); calV++;
     if (!u) { S.mode = "signin"; return render(); }
     S.mode = "loading"; render(); go();
   });
@@ -565,7 +566,7 @@ function tickStep(r, s, id) {
 
 /* ============ Birthdays and countdowns ============ */
 const birthdays = () => persons().filter(p => /^\d\d-\d\d$/.test(p.bday || "")).map(p => ({ id: "bday_" + p.id, title: `${p.name}'s Birthday`, date: "2000-" + p.bday, endDate: "2000-" + p.bday, allDay: true, start: "", end: "", people: [p.id], repeat: { freq: "yearly", every: 1, days: [], until: null }, except: [], location: "", notes: "", bday: true }));
-const allEvents = () => S.events.concat(birthdays());
+const allEvents = () => S.events.concat(birthdays(), calEvents());
 function nextStart(ev, from) {
   if (!ev.repeat) return ev.date >= from ? ev.date : null;
   let s = ev.date > from ? ev.date : from; for (let i = 0; i < 400; i++, s = addDays(s, 1)) if (startsOn(ev, s)) return s; return null;
@@ -577,6 +578,118 @@ function countdowns() {
 function countRow({ e, s }) {
   const n = diff(today(), s);
   return `<button class="row" style="width:100%" data-a="event" data-id="${e.id}" data-v="${s}"><span class="txt"><b>${esc(e.title)}${e.bday ? " 🎂" : ""}</b><span class="sub">${fmt(s, { weekday: "short", month: "short", day: "numeric" })}</span></span><span class="end count" style="${evTint(e)}">${n > 1 ? `<strong>${n}</strong>days` : `<strong class="w">${n ? "Tomorrow" : "Today"}</strong>`}</span></button>`;
+}
+
+/* ============ Other calendars: school and shared links ============
+   Read-only. Each device keeps its own copy and refreshes it a few times a day.
+   The Hillsborough dates below are from the district's published calendars, so they
+   work right away. Its live calendar takes over when it can be reached. */
+const DISTRICT = "https://thrillshare-cmsv2.services.thrillshare.com/api/v4/o/28712/cms/events/generate_ical?filter_ids&section_ids";
+const NS = " (No School)", SCHOOLDAYS = [["Labor Day" + NS, "2026-09-07"], ["End of 1st Grading Period", "2026-10-09"], ["No School", "2026-10-12"], ["Veterans Day" + NS, "2026-11-11"], ["Fall Break" + NS, "2026-11-23", "2026-11-27"], ["End of 2nd Grading Period", "2026-12-18"], ["Winter Break" + NS, "2026-12-21", "2027-01-01"], ["No School", "2027-01-04"], ["Students Return to School", "2027-01-05"], ["Martin Luther King Jr. Day" + NS, "2027-01-18"], ["Florida State Fair Day" + NS, "2027-02-12"], ["Presidents' Day" + NS, "2027-02-15"], ["Strawberry Festival Day" + NS, "2027-03-08"], ["End of 3rd Grading Period", "2027-03-12"], ["Spring Break" + NS, "2027-03-22", "2027-03-26"], ["No School", "2027-03-29"], ["Students Return to School", "2027-03-30"], ["No School", "2027-04-16"], ["Last Day of School (Early Release)", "2027-05-28"],
+  ["First Day of School", "2027-08-10"], ["Labor Day" + NS, "2027-09-06"], ["End of 1st Grading Period", "2027-10-08"], ["Veterans Day" + NS, "2027-11-11"], ["Fall Break" + NS, "2027-11-22", "2027-11-26"], ["Students Return to School", "2027-11-29"], ["End of 2nd Grading Period", "2027-12-17"], ["Winter Break" + NS, "2027-12-20", "2027-12-31"], ["No School", "2028-01-03"], ["Students Return to School", "2028-01-04"], ["Martin Luther King Jr. Day" + NS, "2028-01-17"], ["Florida State Fair Day" + NS, "2028-02-18"], ["Presidents' Day" + NS, "2028-02-21"], ["Strawberry Festival Day" + NS, "2028-03-06"], ["End of 3rd Grading Period", "2028-03-10"], ["Spring Break" + NS, "2028-03-13", "2028-03-17"], ["No School", "2028-03-20"], ["Students Return to School", "2028-03-21"], ["No School", "2028-04-14"], ["Last Day of School (Early Release)", "2028-05-26"]].map(([title, date, endDate = date]) => ({ title, date, endDate, allDay: true }));
+/* 2026-27: students leave early every Monday there's school. The 2027-28 schedule hasn't been announced. */
+for (let s = "2026-08-17"; s < "2027-05-28"; s = addDays(s, 7)) if (!SCHOOLDAYS.some(e => e.title.includes("No School") && e.date <= s && s <= e.endDate)) SCHOOLDAYS.push({ title: "Early Release Day", date: s, endDate: s, allDay: true });
+const STUDENT = /non-?student|no school|early release|grading period|(first|last) day of school|return to school/i;
+function schoolTitle(t) {
+  if (/early release day/i.test(t)) return "Early Release Day";
+  if (!/non-?student days?/i.test(t)) return t.replace(/\*+/g, "").trim();
+  const name = t.replace(/\*+/g, "").replace(/\s*[\/(-]?\s*non-?student days?\)?/i, "").trim(); return name ? name + NS : "No School";
+}
+
+/* Reads the standard calendar format (iCalendar) into simple dates in the family's time zone */
+const WINZONE = { "Eastern Standard Time": "America/New_York", "Central Standard Time": "America/Chicago", "Mountain Standard Time": "America/Denver", "Pacific Standard Time": "America/Los_Angeles" };
+function readCalendar(text, tz, from, to) {
+  const lines = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/), evs = [], out = []; let ev = null, deep = 0;
+  for (const l of lines) {
+    if (/^BEGIN:VEVENT/i.test(l)) { ev = { ex: [] }; deep = 0; continue; } if (!ev) continue;
+    if (/^BEGIN:/i.test(l)) { deep++; continue; } if (/^END:VEVENT/i.test(l)) { evs.push(ev); ev = null; continue; } if (/^END:/i.test(l)) { deep--; continue; } if (deep) continue;
+    const m = l.match(/^([\w-]+)((?:;[\w-]+=(?:"[^"]*"|[^;:]*))*):(.*)$/); if (!m) continue;
+    const k = m[1].toUpperCase(), zone = (m[2].match(/;TZID="?([^;":]+)/i) || [])[1], v = { v: m[3].trim(), zone };
+    k === "EXDATE" ? ev.ex.push(...m[3].split(",").map(x => ({ v: x.trim(), zone }))) : ev[k] ??= v;
+  }
+  const txt = v => (v?.v || "").replace(/\\([nN,;\\])/g, (_, c) => /n/i.test(c) ? "\n" : c).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+  const when = x => {
+    const m = x?.v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/); if (!m) return null;
+    const date = `${m[1]}-${m[2]}-${m[3]}`; if (iso(utc(date)) !== date) return null; if (!m[4]) return { date, time: null };
+    const time = `${m[4]}:${m[5]}`, z = m[7] ? "UTC" : WINZONE[x.zone] || x.zone; if (!z || z === tz) return { date, time };
+    try { return wallTime(toMoment(date, time, z), tz); } catch { return { date, time }; }
+  };
+  const moved = {}; for (const e of evs) if (e["RECURRENCE-ID"]) { const w = when(e["RECURRENCE-ID"]); if (w) (moved[e.UID?.v] ??= []).push(w.date); }
+  for (const e of evs) {
+    const a = when(e.DTSTART); if (!a || /CANCELLED/i.test(e.STATUS?.v || "")) continue;
+    let b = when(e.DTEND); const allDate = a.time === null;
+    if (!b) {
+      const d = (e.DURATION?.v || "").match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/) || [], n = ((+d[1] || 0) * 7 + (+d[2] || 0)) * 1440 + (+d[3] || 0) * 60 + (+d[4] || 0);
+      if (allDate) b = { date: addDays(a.date, Math.max(1, n / 1440 | 0)), time: null }; else { const t = mins(a.time) + n; b = { date: addDays(a.date, Math.floor(t / 1440)), time: hm(t % 1440) }; }
+    }
+    let end = b.date, allDay = allDate, stop = b.time;
+    if (allDate) end = addDays(end, -1);
+    else if (a.time === "00:00" && ((stop === "00:00" && end > a.date) || stop >= "23:59")) { allDay = true; if (stop === "00:00") end = addDays(end, -1); }
+    else if (stop === "00:00" && end > a.date) { end = addDays(end, -1); stop = "23:59"; }
+    if (end < a.date) { end = a.date; stop = a.time; }
+    const len = diff(a.date, end), base = { title: (txt(e.SUMMARY).replace(/\s+/g, " ") || "(No Title)").slice(0, 120), allDay, start: allDay ? "" : a.time, end: allDay ? "" : stop, location: txt(e.LOCATION).replace(/\s+/g, " ").slice(0, 120), notes: txt(e.DESCRIPTION).replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").slice(0, 600) };
+    const skip = new Set([...e.ex.map(x => when(x)?.date), ...(e["RECURRENCE-ID"] ? [] : moved[e.UID?.v] || [])]);
+    const add = s => { if (!skip.has(s) && addDays(s, len) >= from && s <= to && out.length < 3000) out.push({ ...base, date: s, endDate: addDays(s, len) }); };
+    if (!e.RRULE || e["RECURRENCE-ID"]) { add(a.date); continue; }
+    const R = Object.fromEntries(e.RRULE.v.toUpperCase().split(";").map(x => x.split("="))), step = Math.max(1, +R.INTERVAL || 1), stopAt = R.UNTIL ? when({ v: R.UNTIL })?.date : null, count = +R.COUNT || 0;
+    const W = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"], by = (R.BYDAY || "").split(",").map(x => x.match(/^([+-]?\d+)?(\w\w)$/)).filter(Boolean).map(x => [+x[1] || 0, W.indexOf(x[2])]), md = (R.BYMONTHDAY || "").split(",").filter(Boolean).map(Number), mo = (R.BYMONTH || "").split(",").filter(Boolean).map(Number), pos = (R.BYSETPOS || "").split(",").filter(Boolean).map(Number);
+    const wk0 = R.WKST === "SU" ? s => addDays(s, -dow(s)) : monday, y0 = +a.date.slice(0, 4), m0 = +a.date.slice(5, 7), d0 = +a.date.slice(8);
+    const inMonth = s => {
+      const d = +s.slice(8), last = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7), 0)).getUTCDate(), okDay = (n, w) => by.some(([o, x]) => x === w && (!o || (o > 0 ? Math.ceil(n / 7) === o : Math.ceil((last - n + 1) / 7) === -o)));
+      if (md.length && !md.some(n => (n < 0 ? last + n + 1 : n) === d)) return false;
+      if (!by.length) return md.length ? true : d === d0;
+      if (!pos.length) return okDay(d, dow(s));
+      const all = []; for (let n = 1; n <= last; n++) if (okDay(n, dow(s.slice(0, 8) + p2(n)))) all.push(n); return pos.some(p => all[p < 0 ? all.length + p : p - 1] === d);
+    };
+    const hit = s => {
+      if (mo.length && !mo.includes(+s.slice(5, 7))) return false;
+      if (R.FREQ === "DAILY") return diff(a.date, s) % step === 0 && (!by.length || by.some(x => x[1] === dow(s)));
+      if (R.FREQ === "WEEKLY") return diff(wk0(a.date), wk0(s)) / 7 % step === 0 && (by.length ? by.some(x => x[1] === dow(s)) : dow(s) === dow(a.date));
+      if (R.FREQ === "MONTHLY") return ((+s.slice(0, 4) - y0) * 12 + +s.slice(5, 7) - m0) % step === 0 && inMonth(s);
+      if (R.FREQ === "YEARLY") return (+s.slice(0, 4) - y0) % step === 0 && (mo.length || +s.slice(5, 7) === m0) && inMonth(s);
+      return s === a.date;
+    };
+    let n = 0; const low = addDays(from, -len), last = stopAt && stopAt < to ? stopAt : to;
+    for (let s = count || a.date > low ? a.date : low; s <= last; s = addDays(s, 1)) if (hit(s)) { n++; if (count && n > count) break; add(s); }
+  }
+  const seen = new Set(); return out.filter(x => { const k = [x.title, x.date, x.endDate, x.start].join("|"); return seen.has(k) ? false : seen.add(k); }).sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start));
+}
+
+async function ask(path, url) {
+  if (store.demo) throw new Error("This is available after you sign in.");
+  if (!S.pushKey) throw new Error("This isn't set up for your family yet.");
+  return pushApi(path, { url });
+}
+const kept = {}, calBusy = {}, calTry = {}; let calV = 0;
+const calCopy = c => { if (!(c.id in kept)) { try { kept[c.id] = JSON.parse(local.get("fc-cal-" + c.id)); } catch { kept[c.id] = null; } } const k = kept[c.id]; return k && k.url === c.url && Array.isArray(k.ev) ? k : null; };
+async function pullCal(c) {
+  const tz = S.family.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, from = addDays(today(), -60), to = addDays(today(), 400);
+  const get = async url => readCalendar((await ask("/calendar", url)).text || "", tz, from, to);
+  if (c.kind !== "hcps") return { ev: (await get(c.url)).slice(0, 1500) };
+  /* A school's calendar repeats the district's events, so keep only the school's own from it */
+  const all = await get(DISTRICT), key = e => e.title + "|" + e.date, have = new Set(all.map(key)), dates = all.filter(e => STUDENT.test(e.title)).map(e => ({ ...e, title: schoolTitle(e.title) }));
+  let own = [], failed = false; if (c.url) try { own = (await get(c.url)).filter(e => !have.has(key(e)) && !STUDENT.test(e.title)); } catch (e) { console.error(e); failed = true; own = (calCopy(c)?.ev || []).filter(x => x.own); }
+  return { ev: [...dates, ...own.map(e => ({ ...e, own: true }))].slice(0, 1500), until: dates.length >= 3 ? dates.at(-1).date : "", failed };
+}
+async function keepCal(c, got) { kept[c.id] = { ...got, url: c.url, at: Date.now() }; local.set("fc-cal-" + c.id, JSON.stringify(kept[c.id])); calV++; }
+function loadCals() {
+  if (!store || store.demo || !S.pushKey) return;
+  for (const c of S.cals) {
+    const k = calCopy(c); if (calBusy[c.id] || (k && !k.failed && Date.now() - k.at < 6 * 3600000) || (calTry[c.id]?.url === c.url && Date.now() - calTry[c.id].at < 900000)) continue;
+    calBusy[c.id] = true; calTry[c.id] = { url: c.url, at: Date.now() };
+    pullCal(c).then(g => keepCal(c, g), e => { console.warn(e); calTry[c.id].bad = true; }).finally(() => { calBusy[c.id] = false; if (S.mode === "app") { render(); planAlerts(); } });
+  }
+}
+const calName = c => c.name || (c.kind === "hcps" ? "Hillsborough County Schools" : "Calendar");
+let calMemo = { k: null, ev: [] };
+function calEvents() {
+  const key = calV + JSON.stringify(S.cals); if (calMemo.k === key) return calMemo.ev;
+  const ev = S.cals.flatMap(c => {
+    const k = calCopy(c); let list = k?.ev || [];
+    if (c.kind === "hcps") { list = list.concat(SCHOOLDAYS.filter(e => !k?.until || e.date > k.until)); if (c.early === false) list = list.filter(e => e.title !== "Early Release Day"); }
+    return list.map((e, i) => ({ start: "", end: "", location: "", notes: "", ...e, id: `cal_${c.id}_${i}`, cal: c.id, people: c.people || [], repeat: null, except: [] }));
+  });
+  calMemo = { k: key, ev }; return ev;
 }
 
 /* ============ Weather (Open-Meteo, fetched by each device) ============ */
@@ -618,6 +731,7 @@ function readBackup(text) {
   const ok = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
   for (const k of BACKED) b[k] = (b[k] || []).filter(x => x && ok(x.id));
   b.family.people = Object.fromEntries(Object.entries(b.family.people).filter(([id, p]) => ok(id) && p && typeof p.name === "string" && p.name));
+  b.cals = b.cals.filter(c => Array.isArray(c.people)).map(c => ({ ...c, name: String(c.name || ""), url: String(c.url || "") }));
   for (const c of [...b.chores, ...b.routines]) c.stars = Number(c.stars) || 0; for (const x of b.rewards) x.cost = Math.max(1, Number(x.cost) || 1);
   return b;
 }
@@ -714,11 +828,46 @@ function buildAlerts(events, family, now) {
   }
   return out.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)).slice(0, 400);
 }
+/* ============ Summaries: one notification with the day, or the week, ahead ============ */
+const kidIds = () => persons().filter(p => p.kid).map(p => p.id);
+const forMe = (ids, pid) => { const w = (ids || []).filter(id => S.family.people[id]); return !w.length || w.includes(pid) || w.some(id => S.family.people[id].kid); };
+const evLine = (o, s) => (o.ev.allDay || !o.first ? "" : t12(o.ev.start) + " ") + o.ev.title;
+function dayText(all, s, pid) {
+  const ev = onDay(all, s).filter(o => forMe(o.ev.people, pid)), kids = kidIds(), out = ev.slice(0, 6).map(o => evLine(o, s));
+  if (ev.length > 6) out.push(`${ev.length - 6} more event${ev.length === 7 ? "" : "s"}`);
+  for (const m of mealsOn(s)) out.push(`${slotName(m.slot)}: ${m.title}`);
+  for (const p of eaters()) { const m = lunches[`fc-lunch-${p.lunch}-${monday(s)}`]?.days?.[s]; if (m?.items.length) out.push(`${p.name}'s School Lunch: ${m.items.slice(0, 2).join(", ")}`); }
+  const ch = S.chores.filter(c => choreDue(c, s) && !c.done?.[s] && (!S.family.people[c.pid] || c.pid === pid || kids.includes(c.pid))).map(c => c.title).sort();
+  if (ch.length) out.push(`Chores: ${ch.slice(0, 3).join(", ")}${ch.length > 3 ? `, and ${ch.length - 3} more` : ""}`);
+  return out.join("\n");
+}
+function weekText(all, mon, pid) {
+  const out = [], bare = []; let meals = 0;
+  for (let i = 0; i < 7; i++) {
+    const s = addDays(mon, i), ev = onDay(all, s).filter(o => (o.first || !i) && forMe(o.ev.people, pid)), d = fmt(s, { weekday: "short" });
+    if (ev.length) out.push(`${d}: ${ev.slice(0, 3).map(o => evLine(o, s)).join(", ")}${ev.length > 3 ? `, and ${ev.length - 3} more` : ""}`);
+    mealsOn(s).some(m => m.slot === "dinner") ? meals++ : bare.push(d);
+  }
+  if (meals && bare.length) out.push(`No Dinner Planned: ${bare.join(", ")}`); else if (meals) out.push("Dinner is planned every day");
+  return out.join("\n");
+}
+/* "07:00" is that morning. "-20:00" is the night before. */
+function buildSummaries(now) {
+  const f = S.family, tz = f.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, t = wallTime(now, tz).date, out = [], okT = v => /^-?\d\d:\d\d$/.test(v || ""), all = allEvents();
+  for (const [uid, w] of Object.entries(f.sum || {})) {
+    const pid = f.members?.[uid]; if (!pid || !f.people[pid] || !w) continue;
+    const add = (kind, s, on, time, title, body) => { const at = toMoment(on, time, tz); if (at > now && body) out.push({ id: `${kind}_${s}_${uid}`, at, title, body: body.slice(0, 680), date: s, who: [uid], own: 1, week: kind === "week" ? 1 : 0 }); };
+    if (okT(w.day)) for (let i = 0; i <= 14; i++) { const s = addDays(t, i), eve = w.day[0] === "-"; add("day", s, eve ? addDays(s, -1) : s, w.day.slice(eve ? 1 : 0), `${eve ? "Tomorrow" : "Today"}, ${fmt(s, { weekday: "long", month: "long", day: "numeric" })}`, dayText(all, s, pid)); }
+    if (okT(w.week)) for (let i = 0; i <= 14; i++) { const s = addDays(t, i); if (dow(s) === 0) add("week", addDays(s, 1), s, w.week, "The Week Ahead", weekText(all, addDays(s, 1), pid)); }
+  }
+  return out;
+}
 async function pushApi(path, body) {
   const text = JSON.stringify({ family: S.family.id, ...body });
   let res; try { res = await fetch(PUSH_URL + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await store.token() }, body: text, keepalive: text.length < 60000 }); }
   catch { throw new Error("Docket couldn't connect. Check your internet connection."); }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong. Try again later.");
+  return res.json().catch(() => ({}));
 }
 /* Send the family's upcoming alerts, shortly after anything changes */
 let planT = 0, planning = false, keyAt = 0;
@@ -726,7 +875,7 @@ function planAlerts() { if (store?.demo || !S.live || !S.pushKey) return; clearT
 async function sendAlerts() {
   clearTimeout(planT); planT = 0;
   if (planning || !S.live || !S.pushKey || S.mode !== "app") return;
-  const alerts = buildAlerts(S.events, S.family, Date.now()), key = JSON.stringify([S.family.id, alerts]);
+  const alerts = [...buildAlerts(S.events, S.family, Date.now()), ...buildSummaries(Date.now())], key = JSON.stringify([S.family.id, alerts]);
   if (S.sent?.key === key && Date.now() - S.sent.at < 6 * 3600000) return;
   planning = true;
   try { await pushApi("/schedule", { alerts }); S.sent = { key, at: Date.now() }; } catch (e) { console.error(e); planT = setTimeout(sendAlerts, 60000); }
@@ -808,15 +957,15 @@ function setShared(on) {
 }
 
 function render() {
-  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = "day"; V.date = V.jump; V.jump = null; }
+  if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = V.jumpWeek ? "week" : "day"; V.date = V.jump; V.jump = null; }
   const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
   const html = S.mode === "app" ? shell() : gate(); drawing = true; try { $("#app").innerHTML = html; } finally { drawing = false; }
   for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
-  if (S.mode === "app") { loadWx(); if (D?.live) drawD(); }
+  if (S.mode === "app") { loadWx(); loadCals(); if (D?.live) drawD(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const VERSION = "3.0";
+const VERSION = "3.1";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -973,6 +1122,12 @@ function vDay(evs) {
 const slides = () => local.get("fc-slides") !== "0";
 const toggle = (label, c, on) => `<label class="f"><span>${label}</span><input type="checkbox" role="switch" data-c="${c}" ${on ? "checked" : ""}></label>`;
 const valueRow = (label, value) => `<div class="row"><span class="txt">${label}</span><span class="end">${value}</span></div>`;
+const linkRow = (a, label, value, id = "") => `<button class="row" style="width:100%" data-a="${a}" data-id="${id}"><span class="txt" style="flex:none">${label}</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${value}${chev}</span></button>`;
+const mySum = () => S.family.sum?.[S.user?.uid] || {}, sumLabel = () => { const w = mySum(); return w.day && w.week ? "Daily and Weekly" : w.day ? "Daily" : w.week ? "Weekly" : "Off"; };
+const SUMDAY = [["", "Off"], ...["05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "09:00"].map(v => [v, t12(v)]), ...["18:00", "19:00", "20:00", "21:00"].map(v => ["-" + v, t12(v) + " the Night Before"])], SUMWEEK = [["", "Off"], ...["08:00", "12:00", "15:00", "17:00", "18:00", "19:00", "20:00"].map(v => [v, "Sunday, " + t12(v)])];
+function calGroup() {
+  return group(S.cals.map(c => `<button class="row person" style="width:100%" data-a="cal" data-id="${c.id}"><span class="txt"><b>${esc(calName(c))}</b><span class="sub">${evPeople(c).map(p => esc(p.name)).join(", ") || "Everyone"}${calTry[c.id]?.bad && !calBusy[c.id] && Date.now() - calTry[c.id].at < 900000 ? ". Couldn't update" : ""}</span></span><span class="end">${chev}</span></button>`).join("") + actRow("newCal", "Add Calendar") + actRow("import", "Import from Apple Calendar"), { title: "Calendars", foot: "Add a school calendar, or any calendar that has a link." });
+}
 function pushBox() {
   const g = (rows, foot) => group(rows, { title: "Notifications", foot });
   if (store.demo) return g(valueRow("Event Alerts", "Off"), "Notifications are available after you sign in.");
@@ -980,7 +1135,7 @@ function pushBox() {
   if (S.pushKey === undefined) return g(valueRow("Event Alerts", "Checking..."));
   if (!S.pushKey) return g(valueRow("Event Alerts", "Not Set Up") + actRow("findPush", "Check Again"), "Notifications haven't been set up for your family yet.");
   if (Notification.permission === "denied") return g(valueRow("Event Alerts", "Off"), "To turn on notifications, go to Settings > Notifications > Docket.");
-  if (pushIsOn()) return g(valueRow("Event Alerts", "On") + actRow("pushTest", "Send Test Notification") + actRow("pushOff", "Turn Off Notifications", "red"), shared() ? "This iPad gets alerts for everyone's events." : "You'll get alerts for your events, your children's events, and events for everyone.");
+  if (pushIsOn()) return g(valueRow("Event Alerts", "On") + (shared() ? "" : linkRow("sum", "Summaries", sumLabel())) + actRow("pushTest", "Send Test Notification") + actRow("pushOff", "Turn Off Notifications", "red"), shared() ? "This iPad gets alerts for everyone's events." : "You'll get alerts for your events, your children's events, and events for everyone.");
   return g(actRow("pushOn", "Turn On Notifications"), "Get an alert on this device before an event starts.");
 }
 function vFamily() {
@@ -995,7 +1150,7 @@ function vFamily() {
   ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}
   ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<label class="row act file">${V.adding || "Add Photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add Photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
   ${group(`<button class="row" style="width:100%" data-a="place"><span class="txt" style="flex:none">Location</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${esc(S.family.place?.name || "Not Set")}${chev}</span></button>`, { title: "Weather", foot: "Shows the forecast on Today and beside your events." })}
-  ${group(actRow("import", "Import from Apple Calendar"), { title: "Calendar" })}
+  ${calGroup()}
   ${group(valueRow("Last Backup", S.family.backupAt ? nice(ymd(new Date(S.family.backupAt))) : "None") + actRow("backNow", "Back Up Now") + actRow("backFile", "Save a Copy") + actRow("restore", "Restore"), { title: "Backup", foot: "Docket backs up every week and keeps the last 4 backups. Photos aren't included." })}
   ${store.demo ? "" : group(`<div class="row"><span class="txt">${esc(S.user.email)}</span></div>` + actRow("signOut", "Sign Out", "red"), { title: "Account" })}
   <p class="foot" style="text-align:center">Docket ${VERSION}</p></div>`;
@@ -1053,6 +1208,31 @@ const DLG = {
     return `<div>${bar(d ? "Delete Event" : "Save Event")}<div class="body"><p class="lead-in">This is a repeating event.</p><div class="acts">
     <button class="btn wide ${d ? "danger" : ""}" data-a="scope" data-v="one">${v} This Event Only</button>${d ? '<button class="btn danger wide" data-a="scope" data-v="after">Delete All Future Events</button>' : ""}<button class="btn ${d ? "danger" : "plain"} wide" data-a="scope" data-v="all">${v} All Events</button></div></div></div>`;
   },
+  extevent() {
+    const e = D.x, c = find("cals", e.cal), long = { weekday: "long", month: "long", day: "numeric" }, w = evPeople(e);
+    return `<div>${bar("Event", "", true, "Done")}<div class="body">${group(`<div class="row"><span class="txt"><b>${esc(e.title)}</b><span class="sub">${fmt(e.date, long)}${e.endDate > e.date ? ` to ${fmt(e.endDate, long)}` : ""}<br>${e.allDay ? "All Day" : e.end && e.end !== e.start ? span(e.start, e.end) : t12(e.start)}</span></span></div>${e.location ? `<div class="row"><span class="txt">${esc(e.location)}</span></div>` : ""}${w.length ? `<div class="row"><span class="txt" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${w.map(p => disc(p) + esc(p.name)).join(" ")}</span></div>` : ""}`)}${e.notes ? group(`<div class="row"><span class="txt" style="white-space:pre-line;overflow-wrap:anywhere">${esc(e.notes)}</span></div>`) : ""}<p class="foot">From ${esc(c ? calName(c) : "another calendar")}. This event can't be changed in Docket.</p></div></div>`;
+  },
+  cal() {
+    const c = D.cl, h = c.kind === "hcps";
+    return `<form data-f="cal">${bar(D.id ? "Edit Calendar" : "New Calendar", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(pick("Type", "kind", [["hcps", "Hillsborough Schools"], ["link", "Calendar Link"]], c.kind, 'data-c="redraw"') + (h ? check("Early Release Days", "early", c.early) : ""), { foot: h ? "Shows school breaks, days off, grading periods, and the first and last days of school." : "" })}
+    ${group((h ? "" : input(`name="name" required maxlength="40" value="${esc(c.name)}" autocomplete="off"`, "Name")) + input(`name="url" inputmode="url" ${h ? "" : "required"} maxlength="1000" value="${esc(c.url)}" autocomplete="off" autocapitalize="off" spellcheck="false"`, h ? "School Calendar Link (Optional)" : "Link"), { foot: h ? "To include your school's own events, open Events on the school's website, touch and hold the download button, then copy the link." : "Paste the calendar's subscribe link. It usually starts with webcal or ends with .ics." })}
+    ${group(whoPick("calwho", "Everyone", !c.people.length, id => c.people.includes(id)), { title: "Members" })}
+    ${del("calDel", "Remove Calendar")}</div></form>`;
+  },
+  sum() {
+    const s0 = addDays(today(), 1), mon = addDays(today(), 7 - (dow(today()) + 6) % 7), pid = S.family.members[S.user.uid], all = allEvents(), box = (title, t) => group(`<div class="row"><span class="txt" style="white-space:pre-line">${esc(t) || "Nothing Planned"}</span></div>`, { title });
+    return `<form data-f="sum">${bar("Summaries", "Save")}<div class="body">${err()}
+    ${group(pick("Daily", "day", SUMDAY, D.day) + pick("Weekly", "week", SUMWEEK, D.week), { foot: "Get one notification with your events, meals, and chores. Days with nothing planned are skipped. These settings are only for you." })}
+    ${box("Tomorrow's Summary", dayText(all, s0, pid))}${box("Next Week's Summary", weekText(all, mon, pid))}</div></form>`;
+  },
+  recipe() {
+    const m = find("meals", D.id); if (!m) return `<div>${bar("Recipe", "", true, "Done")}<div class="body">${group(empty("This meal was deleted"))}</div></div>`; let n = 0;
+    return `<div><header class="bar"><button type="button" data-a="close">Done</button><h2 tabindex="-1" autofocus>${esc(m.title)}</h2><button type="button" style="justify-self:end" data-a="editMeal" data-id="${m.id}">Edit</button></header><div class="body">
+    ${m.items?.length ? group(m.items.map(x => `<div class="row"><span class="txt">${esc(x)}</span></div>`).join("") + actRow("shopMeal", "Add Ingredients to Groceries"), { title: "Ingredients" }) : ""}
+    ${group(m.steps.map(x => /:$/.test(x) && x.length < 80 ? `<div class="row"><span class="txt"><b style="font-weight:600">${esc(x.slice(0, -1))}</b></span></div>` : `<div class="row" style="align-items:baseline"><span class="soft" style="width:1.7em;flex:none;margin-left:16px">${++n}</span><span class="txt">${esc(x)}</span></div>`).join(""), { title: "Directions" })}
+    ${safeLink(m.link) ? group(`<a class="row act" style="text-decoration:none" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Open Original Recipe</a>`) : ""}</div></div>`;
+  },
   confirm() { return `<div>${bar(D.title)}<div class="body"><p class="lead-in">${D.text}</p><button class="btn ${D.safe ? "" : "danger"} wide" data-a="yes">${D.label}</button></div></div>`; },
   chore() {
     const c = D.c;
@@ -1079,8 +1259,9 @@ const DLG = {
     const m = D.m, past = [...new Set(S.meals.map(x => x.title))].sort();
     return `<form data-f="meal">${bar(D.id ? "Edit Meal" : "New Meal", D.id ? "Save" : "Add")}<div class="body">${err()}
     ${group(input(`name="title" required maxlength="100" value="${esc(m.title)}" list="pastmeals" autocomplete="off" data-c="mealTitle"`, "Title") + when("Date", 'name="date"', m.date) + pick("Meal", "slot", SLOTS, m.slot))}<datalist id="pastmeals">${past.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
-    ${group(`<div class="f"><textarea name="items" rows="5" maxlength="3000" placeholder="Ingredients" aria-label="Ingredients">${esc(m.items)}</textarea></div>${D.id && D.orig.items?.length ? actRow("shopMeal", "Add Ingredients to Groceries") : ""}`, { title: "Ingredients", foot: "Enter one ingredient per line." })}
-    ${group(input(`name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" autocomplete="off"`, "Recipe Link"))}
+    ${group(input(`name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" autocomplete="off"`, "Recipe Link") + actRow("getRecipe", "Import Recipe") + (D.before ? actRow("undoRecipe", "Undo Import") : ""), { title: "Recipe", foot: "Paste a link from a recipe website to fill in the ingredients and directions." })}
+    ${group(`<div class="f"><textarea name="items" rows="5" maxlength="8000" placeholder="Ingredients" aria-label="Ingredients">${esc(m.items)}</textarea></div>${D.id && D.orig.items?.length ? actRow("shopMeal", "Add Ingredients to Groceries") : ""}`, { title: "Ingredients", foot: "Enter one ingredient per line." })}
+    ${group(`<div class="f"><textarea name="steps" rows="5" maxlength="20000" placeholder="Directions" aria-label="Directions">${esc(m.steps)}</textarea></div>`, { title: "Directions", foot: "Enter one step per line." })}
     ${del("mealDel", "Delete Meal")}</div></form>`;
   },
   routine() {
@@ -1134,8 +1315,9 @@ function searchHTML(q) {
 function sync() {
   const f = dlg.querySelector("form"); if (!f || !D) return;
   const v = Object.fromEntries(new FormData(f)), o = D.e || D.m || D.c || D.rt || D;
-  for (const k in v) if (k !== "data") o[k] = v[k];
+  if (!D.cl) for (const k in v) if (k !== "data") o[k] = v[k];
   if (D.rt) D.rt.steps.forEach((x, i) => { const n = "s_" + i; if (n in v) { if (x.text !== v[n] && !x.own) x.pic = guessPic(v[n]); x.text = v[n]; delete D.rt[n]; } });
+  if (D.cl) { for (const k of ["kind", "name", "url"]) if (k in v) { D.cl[k] = v[k]; } if (f.early) D.cl.early = f.early.checked; return; }
   if (D.kind === "person" && f.kid) D.kid = f.kid.checked;
   if (D.e) { D.e.countdown = f.countdown.checked; D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = ""; }
 }
@@ -1257,7 +1439,7 @@ const ACT = {
   },
   async restore() { openD({ kind: "restore", list: null }); const me = D; let list; try { list = await store.backups(); } catch (e) { if (D === me) { D.list = []; drawD(); } throw e; } if (D === me) { D.list = list; drawD(); } },
   useBackup(v) { askRestore(D.list[+v].data); },
-  event(occ, id) { if (id.startsWith("bday_")) { if (!locked()) ACT.person("", id.slice(5)); return; } const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
+  event(occ, id) { if (id.startsWith("bday_")) { if (!locked()) ACT.person("", id.slice(5)); return; } if (id.startsWith("cal_")) { const x = calEvents().find(e => e.id === id); if (x) openD({ kind: "extevent", x }); return; } const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
   evDel() { const { id, orig, occ } = D; if (orig.repeat) return openD({ kind: "scope", what: "delete", id, orig, occ }); store.del("events", id); closeD(); toast("Deleted", () => store.put("events", id, orig)); },
   scope(v) { saveScope(v); },
   dwho(v) { sync(); D.ask = false; D.err = ""; const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
@@ -1275,8 +1457,20 @@ const ACT = {
   redeem(_, id) { openD({ kind: "redeem", r: structuredClone(find("rewards", id)) }); },
   spend(pid) { const { r } = D; if (balance(pid) < r.cost) return; const k = "r_" + newId(); store.merge("wallets", pid, { log: { [k]: { n: -r.cost, t: r.title, at: Date.now() } } }); closeD(); toast(`${S.family.people[pid].name} redeemed ${r.title}`, () => store.merge("wallets", pid, { log: { [k]: DEL } })); },
   mealWeek(v) { V.week = +v ? addDays(V.week, +v) : today(); render(); },
-  newMeal(v) { openD({ kind: "meal", m: { title: "", date: v, slot: mealsOn(v).some(m => m.slot === "dinner") ? "lunch" : "dinner", items: "", link: "" } }); },
-  meal(_, id) { const m = find("meals", id); if (m) openD({ kind: "meal", id, orig: structuredClone(m), m: { ...structuredClone(m), items: (m.items || []).join("\n") } }); },
+  newMeal(v) { openD({ kind: "meal", m: { title: "", date: v, slot: mealsOn(v).some(m => m.slot === "dinner") ? "lunch" : "dinner", items: "", link: "", steps: "" } }); },
+  newCal() { openD({ kind: "cal", cl: { kind: "hcps", name: "", url: "", people: kidIds(), early: true } }); },
+  cal(_, id) { const c = find("cals", id); if (c) openD({ kind: "cal", id, orig: structuredClone(c), cl: { ...structuredClone(c), early: c.early !== false } }); },
+  calwho(v) { sync(); const p = D.cl.people; D.cl.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
+  calDel() { const { id, orig } = D; store.del("cals", id); closeD(); toast("Calendar removed", () => store.put("cals", id, orig)); },
+  sum() { openD({ kind: "sum", day: "", week: "", ...mySum() }); },
+  async getRecipe() {
+    sync(); const me = D, m = D.m; if (!safeLink(m.link.trim())) throw new Error("Paste a recipe link that starts with https://"); dErr("");
+    const x = await ask("/recipe", m.link.trim()); if (D !== me) return; sync();
+    D.before = { title: m.title, items: m.items, steps: m.steps }; m.title = m.title.trim() || x.title || ""; if (x.items?.length) m.items = x.items.join("\n"); if (x.steps?.length) m.steps = x.steps.join("\n"); drawD(); toast("Recipe imported");
+  },
+  undoRecipe() { sync(); Object.assign(D.m, D.before); D.before = null; drawD(); },
+  meal(_, id) { const m = find("meals", id); if (m?.steps?.length) openD({ kind: "recipe", id, live: true }); else ACT.editMeal(_, id); },
+  editMeal(_, id) { const m = find("meals", id); if (m) openD({ kind: "meal", id, orig: structuredClone(m), m: { ...structuredClone(m), items: (m.items || []).join("\n"), steps: (m.steps || []).join("\n") } }); },
   mealDel() { const { id, orig } = D; store.del("meals", id); closeD(); toast("Deleted", () => store.put("meals", id, orig)); },
   shopMeal() { const m = find("meals", D.id); closeD(); if (m) shop([m]); },
   shopWeek() { const sun = addDays(V.week, -dow(V.week)), sat = addDays(sun, 6); shop(S.meals.filter(m => m.date >= sun && m.date <= sat && m.date >= today() && m.items?.length && !m.added)); },
@@ -1305,7 +1499,7 @@ const ACT = {
 };
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
-  const a = b.dataset.a, slow = ["backNow", "restore", "setPlace", "invite", "claim", "reset", "pushOn", "pushOff", "pushTest"].includes(a);
+  const a = b.dataset.a, slow = ["backNow", "restore", "setPlace", "invite", "claim", "reset", "pushOn", "pushOff", "pushTest", "getRecipe"].includes(a);
   try { if (slow) b.disabled = true; await ACT[a](b.dataset.v, b.dataset.id); }
   catch (x) { console.error(x); D ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
   finally { if (slow && b.isConnected) b.disabled = false; }
@@ -1318,7 +1512,7 @@ document.addEventListener("change", e => {
   if (c === "step") { const i = +e.target.name.slice(2), x = D.rt?.steps[i]; if (x) { sync(); const b = e.target.parentElement.querySelector(".pk"); if (b) b.textContent = x.pic; } return; }
   if (c === "backup") { const f = e.target.files[0]; if (f) f.text().then(askRestore).catch(x => dErr(x.message)); return; }
   if (c === "photos") { addPhotos([...e.target.files]); return; }
-  if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; drawD(); } return; }
+  if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; m.steps ||= (last.steps || []).join("\n"); drawD(); } return; }
   const was = D.e && { date: D.e.date, start: D.e.start, end: D.e.end, endDate: D.e.endDate };
   sync();
   if (c === "evDate" && D.e.date && was.date) { const by = diff(was.date, D.e.date); if (D.e.endDate === was.endDate) D.e.endDate = addDays(was.endDate, by); if (D.e.days.length === 1) D.e.days = [dow(D.e.date)]; }
@@ -1366,11 +1560,19 @@ document.addEventListener("submit", async e => {
     }
     if (k === "reward") { const v = { title: D.title.trim(), cost: Math.max(1, Math.round(Number(D.cost)) || 1) }; if (!v.title) return; store.put("rewards", D.id || newId(), v); closeD(); toast("Saved"); }
     if (k === "meal") {
-      const m = D.m, items = m.items.split("\n").map(x => x.trim()).filter(Boolean), id = `${m.date}_${m.slot}`, link = m.link.trim();
+      const m = D.m, cut = t => t.split("\n").map(x => x.trim()).filter(Boolean), items = cut(m.items), steps = cut(m.steps), id = `${m.date}_${m.slot}`, link = m.link.trim();
       if (!m.title.trim()) throw new Error("Enter a title for this meal."); if (link && !safeLink(link)) throw new Error("Enter a recipe link that starts with https://");
       if (id !== D.id && find("meals", id)) throw new Error(`${slotName(m.slot)} is already planned for that day.`);
-      const v = { date: m.date, slot: m.slot, title: m.title.trim(), link, items, added: !!D.orig?.added && JSON.stringify(D.orig.items) === JSON.stringify(items) };
+      const v = { date: m.date, slot: m.slot, title: m.title.trim(), link, items, steps, added: !!D.orig?.added && JSON.stringify(D.orig.items) === JSON.stringify(items) };
       if (D.id && id !== D.id) store.del("meals", D.id); store.put("meals", id, v); closeD(); toast("Saved");
+    }
+    if (k === "sum") { await store.fam({ ["sum." + S.user.uid]: { day: D.day, week: D.week } }); closeD(); planAlerts(); toast("Saved"); }
+    if (k === "cal") {
+      const c = D.cl, me = D, id = D.id || newId(), h = c.kind === "hcps", url = c.url.trim().replace(/^(webcal|http):/i, "https:"), v = { kind: h ? "hcps" : "link", name: h ? "" : c.name.trim(), url, people: c.people, early: !!c.early };
+      if (!h && !v.name) throw new Error("Enter a name for this calendar."); if (url && !safeLink(url)) throw new Error("Paste a link that starts with https:// or webcal://");
+      /* Check a new link before saving it */
+      if (url && url !== D.orig?.url) { const got = await pullCal({ id, ...v }); if (D !== me) return; if (got.failed) throw new Error("The school calendar link couldn't be read. Check the link and try again."); await keepCal({ id, url }, got); }
+      store.put("cals", id, v); closeD(); toast(D?.id || me.id ? "Saved" : "Calendar added");
     }
     if (k === "setpin") { const { pin, pin2 } = D; if (!/^\d{4}$/.test(pin)) throw new Error("Enter a 4-digit passcode."); if (pin !== pin2) throw new Error("The passcodes don't match."); local.set("fc-pin", await pinHash(pin, newId(8))); setShared(true); closeD(); ACT.tab("today"); toast("Shared iPad turned on"); }
     if (k === "pin") {
@@ -1420,8 +1622,8 @@ setInterval(idle, 5000); awake();
 (async () => {
   const c = window.FAMILY_CONFIG;
   if (new URLSearchParams(location.search).has("preview") || !c || !c.projectId || !c.apiKey || /PASTE/.test(c.projectId + c.apiKey)) { store = demoStore(); return render(); }
-  const jump = location.hash.match(/day=(\d{4}-\d\d-\d\d)/); if (jump) { V.jump = jump[1]; history.replaceState(null, "", location.pathname); }
-  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(console.error); navigator.serviceWorker.addEventListener("message", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.data?.openDay || "")) { V.jump = e.data.openDay; if (S.mode === "app") render(); } }); setInterval(() => pushCheck().catch(console.error), 4000); }
+  const jump = location.hash.match(/day=(\d{4}-\d\d-\d\d)/); if (jump) { V.jump = jump[1]; V.jumpWeek = location.hash.includes("&week"); history.replaceState(null, "", location.pathname); }
+  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(console.error); navigator.serviceWorker.addEventListener("message", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.data?.openDay || "")) { V.jump = e.data.openDay; V.jumpWeek = !!e.data.week; if (S.mode === "app") render(); } }); setInterval(() => pushCheck().catch(console.error), 4000); }
   render();
   try { store = await firebaseStore({ projectId: c.projectId.trim(), apiKey: c.apiKey.trim() }); }
   catch (e) { console.error(e); S.mode = "error"; S.error = "Check your internet connection and try again."; render(); }

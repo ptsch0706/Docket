@@ -1,4 +1,5 @@
-// docket-push: sends Docket's event alerts. Runs on Cloudflare Workers.
+// docket-push: sends Docket's alerts and summaries, and reads recipe pages and
+// calendar links for the app. Runs on Cloudflare Workers.
 //
 // Setup needs two things in the Cloudflare dashboard:
 //   1. A D1 database connected to this Worker with the name DB
@@ -121,6 +122,64 @@ async function lunch(q) {
   return res.ok ? reply(await res.json()) : reply({ error: "The school menu isn't available." }, 502);
 }
 
+/* ---------- Reading a web page for the app ----------
+   Browsers don't let one website read another, so the app asks this Worker.
+   Only signed-in family members can use it, and only for ordinary public addresses. */
+class Refused extends Error {}
+function publicLink(text) {
+  let u; try { u = new URL(String(text || "").trim().replace(/^(webcal|http):/i, "https:")); } catch { throw new Refused("Enter a link that starts with https://"); }
+  const h = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.port || u.username || u.password || !/\.[a-z][a-z0-9-]+$/.test(h) || /\.(local|internal|localhost|test|arpa|workers\.dev)$/.test(h)) throw new Refused("That link can't be used.");
+  return u.href;
+}
+async function read(link, max, accept) {
+  let res;
+  try {
+    let url = publicLink(link);
+    for (let i = 0; ; i++) {
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/3.1; +" + APP + ")" } });
+      const to = res.status >= 300 && res.status < 400 && res.headers.get("Location"); if (!to) break;
+      if (i >= 5) throw new Refused("That website couldn't be opened."); url = publicLink(new URL(to, url).href);
+    }
+  } catch (e) { if (e instanceof Refused) throw e; throw new Refused("That website couldn't be opened. Check the link and try again."); }
+  if (res.status === 401 || res.status === 403 || res.status === 429) throw new Refused("That website doesn't let other apps read it.");
+  if (!res.ok || !res.body) throw new Refused("That page couldn't be found. Check the link and try again.");
+  const reader = res.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > max) { reader.cancel().catch(() => {}); throw new Refused("That page is too large."); } parts.push(value); }
+  return new TextDecoder().decode(join(...parts));
+}
+
+/* Most recipe sites include a hidden, standard copy of the recipe for search engines. This reads that. */
+const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", deg: "°", frac12: "½", frac14: "¼", frac34: "¾", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", eacute: "é", egrave: "è", ntilde: "ñ", ccedil: "ç", times: "×", hellip: "…" };
+const entity = s => s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|\w{2,8});/gi, (m, e) => { if (e[0] !== "#") return NAMED[e] ?? m; const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1)); return n > 31 && n < 0x110000 ? String.fromCodePoint(n) : " "; });
+const plain = s => entity(entity(String(s ?? "")).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+const isType = (x, t) => [].concat(x?.["@type"] || []).some(v => String(v).toLowerCase().replace(/^https?:\/\/schema\.org\//, "") === t);
+function findRecipe(x, deep = 0) {
+  if (!x || typeof x !== "object" || deep > 6) return null;
+  if (isType(x, "recipe") && (x.recipeIngredient || x.ingredients || x.recipeInstructions)) return x;
+  for (const v of Array.isArray(x) ? x : [x["@graph"], x.mainEntity, x.mainEntityOfPage, x.itemListElement, x.item]) { const hit = findRecipe(v, deep + 1); if (hit) return hit; }
+  return null;
+}
+function directions(x, deep = 0) {
+  if (!x || deep > 4) return [];
+  if (typeof x === "string") return entity(x).split(/<\/(?:p|li|div)>|<br\s*\/?>|\r?\n/i).map(plain).filter(Boolean);
+  if (Array.isArray(x)) return x.flatMap(v => directions(v, deep + 1));
+  if (isType(x, "howtosection")) { const name = plain(x.name).replace(/:$/, ""), inner = directions(x.itemListElement || x.steps, deep + 1); return name && inner.length ? [name + ":", ...inner] : inner; }
+  if (x.text) return directions(x.text, deep + 1);
+  return x.itemListElement ? directions(x.itemListElement, deep + 1) : x.name ? [plain(x.name)] : [];
+}
+function recipeFrom(html) {
+  for (const [, body] of html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let d; const text = body.replace(/^\s*<!--|-->\s*$/g, "").replace(/^\s*\/?\/?\s*<!\[CDATA\[|\/?\/?\s*\]\]>\s*$/g, "");
+    try { d = JSON.parse(text); } catch { try { d = JSON.parse(text.replace(/[\u0000-\u001f]+/g, " ")); } catch { continue; } }
+    const x = findRecipe(d); if (!x) continue;
+    const items = [].concat(x.recipeIngredient || x.ingredients || []).flatMap(v => String(v ?? "").split("\n")).map(plain).filter(Boolean).slice(0, 80);
+    const steps = directions(x.recipeInstructions).slice(0, 60).map(v => short(v, 1500));
+    if (items.length || steps.length) return { title: short(plain(x.name), 100), items: items.map(v => short(v, 200)), steps, serves: short(plain([].concat(x.recipeYield || [])[0]), 40) };
+  }
+  throw new Refused("This page doesn't share its recipe in a form Docket can read. Copy the ingredients instead.");
+}
+
 async function handle(request, env) {
   const path = new URL(request.url).pathname;
   if (request.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -136,6 +195,15 @@ async function handle(request, env) {
   const uid = await member(request, b?.family);
   if (!uid) return reply({ error: "Docket couldn't confirm your sign-in." }, 403);
   const id = short(b.device, 40);
+
+  if (path === "/recipe" || path === "/calendar") {
+    try {
+      if (path === "/recipe") return reply(recipeFrom(await read(b.url, 6000000, "text/html,application/xhtml+xml")));
+      const text = await read(b.url, 3000000, "text/calendar,*/*");
+      if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 2000))) throw new Refused("That link isn't a calendar. Copy the calendar's subscribe or download link.");
+      return reply({ text });
+    } catch (e) { if (e instanceof Refused) return reply({ error: e.message }, 422); throw e; }
+  }
 
   if (path === "/device") {
     if (!id || !goodSub(b.sub)) return reply({ error: "This device's notification address isn't supported." }, 400);
@@ -156,7 +224,7 @@ async function handle(request, env) {
   if (path === "/schedule") {
     const now = Date.now();
     const rows = (Array.isArray(b.alerts) ? b.alerts : []).filter(a => a && a.id && Number.isFinite(a.at) && a.at > now).slice(0, 500)
-      .map(a => ({ id: short(a.id, 80), at: Math.round(a.at), data: { title: short(a.title, 150), body: short(a.body, 250), date: short(a.date, 10), who: Array.isArray(a.who) ? a.who.map(String).slice(0, 30) : null } }));
+      .map(a => ({ id: short(a.id, 80), at: Math.round(a.at), data: { title: short(a.title, 150), body: short(a.body, 700), date: short(a.date, 10), who: Array.isArray(a.who) ? a.who.map(String).slice(0, 30) : null, own: a.own ? 1 : 0, week: a.week ? 1 : 0 } }));
     // Replace what's coming up. Anything already due is left for the timer to send.
     await db.batch([
       db.prepare("DELETE FROM alerts WHERE family = ? AND at > ?").bind(b.family, now),
@@ -179,9 +247,9 @@ async function tick(env) {
   const vapid = await keys(db), cache = {};
   for (const a of due) {
     const n = JSON.parse(a.data), all = (await db.prepare("SELECT * FROM devices WHERE family = ?").bind(a.family).all()).results;
-    // Named people, plus any shared iPad. No names means everyone.
-    const to = all.filter(d => d.shared || !n.who || n.who.includes(d.uid));
-    await Promise.all(to.map(d => send(db, vapid, d, { title: n.title, body: n.body, date: n.date, tag: a.id }, cache).catch(e => console.log("Push failed", e.message))));
+    // Named people, plus any shared iPad. No names means everyone. Summaries go only to the person who asked.
+    const to = all.filter(d => n.own ? !d.shared && n.who?.includes(d.uid) : d.shared || !n.who || n.who.includes(d.uid));
+    await Promise.all(to.map(d => send(db, vapid, d, { title: n.title, body: n.body, date: n.date, week: n.week, tag: a.id }, cache).catch(e => console.log("Push failed", e.message))));
   }
 }
 
