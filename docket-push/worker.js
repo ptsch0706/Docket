@@ -1,4 +1,4 @@
-// docket-push: sends Docket's alerts and summaries, and reads recipe pages and
+// docket-push (for Docket 0.5): sends Docket's alerts and summaries, and reads recipe pages and
 // calendar links for the app. Runs on Cloudflare Workers.
 //
 // Setup needs two things in the Cloudflare dashboard:
@@ -199,7 +199,7 @@ async function handle(request, env) {
   if (request.method === "GET" && path === "/lunch") return lunch(new URL(request.url).searchParams);
   if (!env.DB) return reply({ error: "The database isn't connected." }, 503);
   const db = env.DB; await setup(db);
-  if (request.method === "GET" && path === "/key") return reply({ key: (await keys(db)).pub });
+  if (request.method === "GET" && path === "/key") return reply({ key: (await keys(db)).pub, news: 1 });
   if (request.method === "GET" && path === "/board") return board(request, db);
   if (request.method !== "POST") return reply({ error: "Not found" }, 404);
 
@@ -250,6 +250,14 @@ async function handle(request, env) {
     if (!d) return reply({ error: "This device isn't registered. Turn notifications off, then on again." }, 404);
     const code = await send(db, await keys(db), d, { title: "Notifications Are On", body: "You'll get alerts on this device.", tag: "test" });
     return code < 300 ? reply({ ok: true }) : reply({ error: `The test couldn't be delivered. Turn notifications off, then on again.` }, 502);
+  }
+  if (path === "/news") { // someone added or changed something: tell the others now
+    const who = Array.isArray(b.who) ? b.who.map(String).slice(0, 30) : [], kind = ["events", "chores", "meals", "items", "notes"].includes(b.kind) ? b.kind : "events";
+    if (!b.title || !who.length) return reply({ error: "Bad request" }, 400);
+    await db.prepare("INSERT INTO alerts (family, id, at, data) VALUES (?, ?, ?, ?)").bind(b.family, `go-${kind}_${crypto.randomUUID()}`, Date.now(),
+      JSON.stringify({ title: short(b.title, 150), body: short(b.body, 700), date: short(b.date, 10), who, own: 1, week: 0 })).run();
+    await sendDue(db);
+    return reply({ ok: true });
   }
   if (path === "/schedule") {
     const now = Date.now();

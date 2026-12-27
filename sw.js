@@ -1,5 +1,5 @@
 // Docket's background helper: shows reminders, and lets the app open without internet.
-const CACHE = "docket-v16", SHELL = ["./", "index.html", "config.js", "icon.png"];
+const CACHE = "docket-v17", SHELL = ["./", "index.html", "config.js", "icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("docket-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -18,14 +18,14 @@ self.addEventListener("push", e => {
   let n = {}; try { n = e.data.json(); } catch {}
   // iPhone adds "from Docket" under every title, so the title itself never says Docket
   if (n.tag === "test") { n.title = "Notifications Are On"; n.body = "You'll get alerts on this device."; }
-  e.waitUntil(self.registration.showNotification(n.title || "Reminder", { body: n.body || "", icon: "icon.png", tag: n.tag, data: { date: n.date || "", week: n.week ? 1 : 0 } }));
+  e.waitUntil(self.registration.showNotification(n.title || "Reminder", { body: n.body || "", icon: "icon.png", tag: n.tag, data: { date: n.date || "", week: n.week ? 1 : 0, go: /^go-([a-z]+)_/.exec(n.tag || "")?.[1] || "" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const date = e.notification.data?.date, week = e.notification.data?.week;
+  const date = e.notification.data?.date, week = e.notification.data?.week, go = e.notification.data?.go;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async all => {
     const w = all.find(c => c.url.startsWith(self.registration.scope));
-    if (w) { await w.focus(); if (date) w.postMessage({ openDay: date, week }); }
-    else await self.clients.openWindow(self.registration.scope + (date ? "#day=" + date + (week ? "&week" : "") : ""));
+    if (w) { await w.focus(); if (date) w.postMessage({ openDay: date, week }); else if (go) w.postMessage({ go }); }
+    else await self.clients.openWindow(self.registration.scope + (date ? "#day=" + date + (week ? "&week" : "") : go ? "#go=" + go : ""));
   }));
 });
