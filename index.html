@@ -51,8 +51,8 @@ button:disabled{cursor:default}
 .notice{background:var(--chrome);color:#fff;padding:8px 16px;font-size:13px;text-align:center;padding-top:calc(8px + var(--top))}
 main{flex:1;padding:calc(12px + var(--top)) 16px calc(84px + var(--bot));min-width:0}
 .notice~.frame main{padding-top:12px}
-.frame{flex:1;display:flex;flex-direction:column;min-width:0}
-nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--nav);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--edge);padding:4px 4px max(4px,calc(var(--bot) - 20px))}
+.frame{flex:1;display:flex;flex-direction:column;min-width:0;overflow-x:clip}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--nav);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--edge);padding:4px clamp(6px,5.5vw,34px) max(4px,calc(var(--bot) - 18px))}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;font-size:11px;font-weight:500;color:var(--quiet);min-height:48px;min-width:0}
 nav button[aria-current=page]{color:var(--tint);font-weight:600}
 nav svg{width:25px;height:25px}
@@ -185,9 +185,16 @@ nav svg{width:25px;height:25px}
 .allday{display:grid;gap:6px;margin-bottom:10px}
 
 /* Sheets */
-dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:min(92dvh,calc(100dvh - 20px - var(--top)));overflow:auto;overscroll-behavior:contain}
-html[data-theme=dark] dialog{box-shadow:0 0 0 1px var(--edge)}
-dialog::backdrop{background:rgba(12,28,26,.42)}
+dialog,.ghost{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:min(92dvh,calc(100dvh - 20px - var(--top)));overflow:auto;overscroll-behavior:contain}
+/* In the dark, sheets sit a step lighter than the screen behind them, like iOS */
+html[data-theme=dark] :is(dialog,.ghost){--bg:#1d2a27;--paper:#2b3a37;--tint:#74d4c4;--danger:#ff9086;--fill:#3c4e4a;--line:#3d4e4a;--focus:#33443f;--off:#566a65;--lift:#5a716b;--soft:#adbfbb;--quiet:#a6b8b4;--faint:#8b9e99;box-shadow:0 0 0 .5px #4a5f5a,0 -10px 50px rgba(0,0,0,.6)}
+html[data-theme=dark] dialog::backdrop,html[data-theme=dark] .veil{background:rgba(0,0,0,.66)}
+dialog::backdrop,.veil{background:rgba(12,28,26,.42)}
+/* Sheets rise from the bottom on iPhone, and settle into place on iPad. A lifeless copy (.ghost) plays the way out. */
+dialog[open]:not(.still){animation:rise .36s cubic-bezier(.2,.85,.25,1)}dialog[open]:not(.still)::backdrop{animation:appear .3s}
+.veil{position:fixed;inset:0;z-index:69;pointer-events:none;animation:appear .24s reverse forwards}.ghost{position:fixed;z-index:70;margin:0!important;max-width:none!important;max-height:none!important;pointer-events:none;animation:rise .24s cubic-bezier(.6,0,.8,.3) reverse forwards}
+@keyframes rise{from{transform:translateY(100%)}}@keyframes settle{from{opacity:0;transform:translateY(26px) scale(.96)}}@keyframes appear{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translate(-50%,14px) scale(.96)}}@keyframes drop{from{opacity:0;transform:translate(-50%,-120%)}}
 .bar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,auto) minmax(64px,1fr);align-items:center;gap:8px;padding:8px 16px;background:var(--bg)}
 .bar h2{font-size:17px;font-weight:600;letter-spacing:0;text-align:center;overflow-wrap:anywhere}
 .bar button{min-height:44px;color:var(--tint);justify-self:start}
@@ -257,7 +264,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 .gate .acts{margin-top:18px}
 
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + var(--bot));background:var(--chrome);color:#fff;border-radius:99px;padding:11px 20px;font-size:15px;font-weight:500;gap:16px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
-#toast:popover-open{display:flex}
+#toast:popover-open{display:flex;animation:pop .26s cubic-bezier(.2,.85,.25,1)}#ring{animation:drop .34s cubic-bezier(.2,.85,.25,1)}
 #toast button{font-weight:600;color:#9fe0d4;min-height:24px;position:relative}#toast button::after{content:"";position:absolute;inset:-12px}
 #dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:600 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
 #show{position:fixed;inset:0;z-index:80;background:#0c1615;overflow:hidden;cursor:pointer}
@@ -275,6 +282,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
   main{padding:calc(24px + var(--top)) 28px calc(28px + var(--bot))}
   .notice~.frame main{padding-top:24px}
   .cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+  dialog[open]:not(.still),.ghost{animation-name:settle}
   dialog{width:540px;margin:auto;border-radius:22px;max-height:86dvh}
   #toast{bottom:28px}
   .dow{text-align:left;padding-left:12px;font-size:13px}.dow span{display:inline}
@@ -291,7 +299,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
   .num{font-size:140px}.dayhead h1{font-size:36px}.clock{font-size:34px}
   .sheet .ev{padding:13px 18px;font-size:19px}.sheet .ev .sub{font-size:16px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.days1>*,.now .halo{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*,::backdrop{transition:none!important;animation:none!important}.days1>*,.now .halo{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -1089,6 +1097,16 @@ function setShared(on) {
   awake();
 }
 
+/* Screens slide in from the side you're heading toward. If new data redraws the screen partway, the movement carries on. */
+let glide = null;
+const move = (dir, part = false) => { glide = calm() ? null : { dir, part, at: performance.now(), ms: part ? 240 : 300 }; };
+function playGlide() {
+  if (!glide) return; const t = performance.now() - glide.at, main = $("#app main"); if (t >= glide.ms || !main) { glide = null; return; }
+  const root = main.children.length === 1 && main.firstElementChild.matches(".stack") ? main.firstElementChild : main, all = glide.part ? [...root.children].filter(x => !x.matches(".head,.filters,.back")) : [main], x = glide.dir * (glide.part ? 26 : 44);
+  for (const el of all) { const a = el.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: glide.ms, easing: "cubic-bezier(.2,.8,.25,1)" }); a.currentTime = t; }
+}
+const toward = (list, from, to) => Math.sign(list.indexOf(to) - list.indexOf(from));
+
 /* Show the loading screen for twice as long as loading takes: at least a second, adding no more than 1.5 */
 let bootAt = 0, bootEnd = 0; const BOOT = $("#boot").innerHTML;
 function booting() {
@@ -1106,11 +1124,12 @@ function render() {
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
   const html = S.mode === "app" ? shell() : gate(); drawing = true; try { $("#app").innerHTML = html; } finally { drawing = false; }
   for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
+  playGlide();
   if (S.mode === "app") { loadWx(); loadCals(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.4.1";
+const VERSION = "0.4.2";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1341,8 +1360,26 @@ function gate() {
 
 /* ============ Sheets ============ */
 const dlg = $("#dlg"); let D = null, drawing = false; // replacing a field can fire its change event, which must be ignored
-function openD(d) { D = d; drawD(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
-const closeD = () => { D = null; dlg.close(); };
+function openD(d) {
+  D = d; drawD();
+  if (!dlg.open) { const swap = !!ghost && performance.now() - ghost.at < 60; if (swap) ghost.end(); dlg.classList.toggle("still", swap); dlg.showModal(); } // one sheet replacing another just changes in place
+  dlg.scrollTop = 0;
+}
+const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+let ghost = null;
+/* The real sheet closes at once, so nothing has to wait. What you see leaving is a copy. */
+function closeD() {
+  if (dlg.open && !calm()) {
+    ghost?.end(); const b = dlg.getBoundingClientRect(), g = document.createElement("div"), veil = document.createElement("div"); g.className = "ghost"; veil.className = "veil"; g.inert = true; g.setAttribute("aria-hidden", "true");
+    g.innerHTML = dlg.innerHTML; g.querySelector("#ring")?.remove();
+    const was = dlg.querySelectorAll("input,select,textarea"); g.querySelectorAll("input,select,textarea").forEach((x, i) => { if (was[i]) { if (x.type === "checkbox") x.checked = was[i].checked; else if (x.type !== "file" && was[i].type !== "password") x.value = was[i].value; } });
+    for (const x of g.querySelectorAll("*")) for (const a of ["id", "name", "data-a", "data-c", "data-f", "data-end", "autofocus"]) x.removeAttribute(a);
+    g.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`; document.body.append(veil, g); g.scrollTop = dlg.scrollTop;
+    const me = ghost = { at: performance.now(), end() { g.remove(); veil.remove(); if (ghost === me) ghost = null; } }; setTimeout(me.end, 230);
+  }
+  D = null; dlg.close();
+}
+dlg.addEventListener("cancel", e => { if (e.target === dlg) { e.preventDefault(); closeD(); } });
 const confirmD = (title, text, label, run, safe = false) => openD({ kind: "confirm", title, text, label, run, safe });
 dlg.addEventListener("close", () => { if (!dlg.open) D = null; });
 dlg.addEventListener("click", e => { if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closeD(); } });
@@ -1608,14 +1645,14 @@ const find = (k, id) => S[k].find(x => x.id === id);
 const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} is already using that color. Choose another.`); };
 
 const ACT = {
-  tab(v) { if (v !== "family") V.open = false; V.page = ""; V.tab = v; render(); scrollTo(0, 0); },
-  view(v) { V.view = v; render(); },
-  step(v) { const n = +v; if (V.view === "month") { const d = utc(V.date.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); const s = iso(d); V.date = s.slice(0, 7) === today().slice(0, 7) ? today() : s; } else V.date = addDays(V.date, n * (V.view === "week" ? 7 : 1)); render(); },
-  goToday() { V.date = today(); render(); },
+  tab(v) { if (v !== "family") V.open = false; const d = v === V.tab ? (V.page ? -1 : 0) : toward(["today", "calendar", "meals", "lists", "chores", "family"], V.tab, v); if (d) move(d); V.page = ""; V.tab = v; render(); scrollTo(0, 0); },
+  view(v) { if (v !== V.view) move(toward(["day", "week", "month", "list"], V.view, v), true); V.view = v; render(); },
+  step(v) { const n = +v; move(n, true); if (V.view === "month") { const d = utc(V.date.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); const s = iso(d); V.date = s.slice(0, 7) === today().slice(0, 7) ? today() : s; } else V.date = addDays(V.date, n * (V.view === "week" ? 7 : 1)); render(); },
+  goToday() { if (V.date !== today()) move(V.date < today() ? 1 : -1, true); V.date = today(); render(); },
   pick(v) { V.date = v; render(); }, openDay(v) { V.date = v; V.view = "day"; render(); },
   filter(v) { V.hide.has(v) ? V.hide.delete(v) : V.hide.add(v); render(); },
   newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", ask: shared(), e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "", remind: "30", remind2: "", countdown: false } }); },
-  sub(v) { V.sub = v; render(); }, more() { V.span = Math.min(365, V.span + 90); render(); },
+  sub(v) { if (v !== V.sub) move(toward(["chores", "routines", "rewards"], V.sub, v), true); V.sub = v; render(); }, more() { V.span = Math.min(365, V.span + 90); render(); },
   search() { openD({ kind: "search", q: "" }); }, weather() { openD({ kind: "weather", live: true }); },
   found(v, id) { const [type, s] = v.split("|"); closeD(); if (type === "event") { V.tab = "calendar"; V.view = "day"; V.date = s; render(); ACT.event(s, id); } else if (type === "item") { ACT.tab("lists"); } else ACT[type]("", id); },
   place() { openD({ kind: "place" }); },
@@ -1655,14 +1692,14 @@ const ACT = {
   rewardDel() { const x = structuredClone(find("rewards", D.id)); store.del("rewards", x.id); closeD(); toast("Deleted", () => store.put("rewards", x.id, x)); },
   redeem(_, id) { openD({ kind: "redeem", r: structuredClone(find("rewards", id)) }); },
   spend(pid) { const { r } = D; if (balance(pid) < r.cost) return; const k = "r_" + newId(); store.merge("wallets", pid, { log: { [k]: { n: -r.cost, t: r.title, at: Date.now() } } }); closeD(); toast(`${S.family.people[pid].name} redeemed ${r.title}`, () => store.merge("wallets", pid, { log: { [k]: DEL } })); },
-  mealWeek(v) { V.week = +v ? addDays(V.week, +v) : today(); render(); },
+  mealWeek(v) { move(+v ? Math.sign(+v) : V.week < today() ? 1 : -1, true); V.week = +v ? addDays(V.week, +v) : today(); render(); },
   newMeal(v) { openD({ kind: "meal", m: { title: "", date: v, slot: mealsOn(v).some(m => m.slot === "dinner") ? "lunch" : "dinner", items: "", link: "", steps: "" } }); },
-  page(v) { V.page = v; render(); scrollTo(0, 0); },
+  page(v) { move(v ? 1 : -1); V.page = v; render(); scrollTo(0, 0); },
   today() { openD({ kind: "today" }); },
   todayUp(k) { const l = layout(), i = l.order.indexOf(k); if (i > 0) { [l.order[i - 1], l.order[i]] = [l.order[i], l.order[i - 1]]; saveLayout(l); render(); drawD(); dlg.querySelector(`[data-a=todayUp][data-v=${k}]`)?.focus(); } },
   leave() { openD({ kind: "leave" }); },
   async startOver() { await store.startOver(); },
-  lsub(v) { V.lsub = v; render(); },
+  lsub(v) { if (v !== V.lsub) move(v === "notes" ? 1 : -1, true); V.lsub = v; render(); },
   newNote() { openD({ kind: "note", title: "", text: "", pinned: false }); },
   note(_, id) { const n = find("notes", id); if (n) openD({ kind: "note", id, orig: structuredClone(n), title: n.title, text: n.text, pinned: !!n.pinned }); },
   noteDel() { const { id, orig } = D; store.del("notes", id); closeD(); toast("Deleted", () => store.put("notes", id, orig)); },
