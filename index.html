@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Docket</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Docket">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#dfe8e6">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+/* Enamel fridge door: quiet cool surfaces, so the only bright things are the people. */
+:root{
+  --enamel:#dfe8e6; --enamel2:#cfdbd8; --paper:#fbfdfc; --ink:#17312e; --soft:#4d6562; --line:#c3d1ce; --danger:#b3261e;
+  --round:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--enamel);color:var(--ink);font:16px/1.4 var(--body);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+h1,h2,h3{font-family:var(--round);margin:0;line-height:1.15}
+h1{font-size:28px;font-weight:700}h2{font-size:19px;font-weight:700}h3{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.soft{color:var(--soft)}.small{font-size:14px}
+[hidden]{display:none!important}
+
+/* Frame */
+#app{min-height:100%;display:flex;flex-direction:column}
+.notice{background:var(--ink);color:#fff;padding:8px 16px;font-size:14px;text-align:center;padding-top:calc(8px + var(--top))}
+main{flex:1;padding:calc(14px + var(--top)) 16px calc(100px + var(--bot));min-width:0}
+.notice~.frame main{padding-top:14px}
+.frame{flex:1;display:flex;flex-direction:column;min-width:0}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--bot))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:600;color:var(--soft);min-height:50px}
+nav button[aria-current=page]{color:var(--ink);background:var(--enamel)}
+nav svg{width:24px;height:24px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.head h1{flex:1;min-width:0}
+.btn{background:var(--ink);color:#fff;font-weight:600;border-radius:12px;padding:10px 16px;min-height:44px}
+.btn.plain{background:var(--enamel2);color:var(--ink)}
+.btn.danger{background:none;color:var(--danger)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.5}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--enamel2);flex:none}
+.icon svg{width:22px;height:22px}
+.seg{display:inline-flex;background:var(--enamel2);border-radius:12px;padding:3px}
+.seg button{padding:7px 14px;border-radius:9px;font-weight:600;font-size:15px;min-height:38px}
+.seg [aria-pressed=true]{background:var(--paper)}
+.link{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+
+/* People */
+.disc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 14px var(--round);flex:none}
+.disc.s{width:18px;height:18px;font-size:10px}
+.discs{display:inline-flex;gap:3px;flex:none}
+.who{display:flex;gap:8px;flex-wrap:wrap}
+.who button{display:flex;align-items:center;gap:7px;padding:5px 14px 5px 6px;border-radius:99px;background:var(--enamel2);font-weight:600;font-size:15px;min-height:40px}
+.who button:not(:has(.disc)){padding-left:14px}
+.who button[aria-pressed=false]{opacity:.62}
+.who button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--t,#fff)}
+.who button[aria-pressed=true] .disc{background:#fff!important;color:var(--ink)!important}
+
+/* Events: solid blocks in the person's color */
+.ev{display:block;width:100%;text-align:left;background:var(--c,var(--ink));color:var(--t,#fff);border-radius:10px;padding:9px 12px}
+.ev b{display:block;font-weight:650;overflow-wrap:anywhere}
+.ev .sub{font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ev.past{background:none;color:var(--soft);box-shadow:inset 0 0 0 2px var(--c,var(--ink))}
+.agenda{display:grid;gap:8px}
+.none{color:var(--soft);padding:6px 0}
+
+/* Today: tear-off day sheet */
+.board{display:grid;gap:22px}
+.sheet{background:var(--paper);border-radius:4px 4px 16px 16px;padding:0 18px 18px;position:relative}
+.sheet .perf{height:18px;margin:0 -18px 8px;background:radial-gradient(circle at 9px 5px,var(--enamel) 4px,transparent 4.5px) 0 0/18px 18px repeat-x;border-bottom:1px dashed var(--line)}
+.dayhead{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.num{font:800 104px/.86 var(--round);letter-spacing:-.05em;font-variant-numeric:lining-nums}
+.dayhead h1{font-size:26px}
+.clock{font:700 26px/1 var(--round);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.next{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+.next h2{font-size:16px;margin-bottom:8px}
+.side{display:grid;gap:22px;align-content:start}
+.side h2{margin-bottom:8px}
+
+/* Rows for chores and lists */
+.rows{background:var(--paper);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;min-height:50px;border-bottom:1px solid var(--enamel)}
+.row:last-child{border-bottom:0}
+.tick{width:50px;height:50px;display:grid;place-items:center;flex:none}
+.tick i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--c,var(--ink));display:grid;place-items:center}
+.tick svg{width:16px;height:16px;color:var(--t,#fff);opacity:0}
+.tick[aria-checked=true] i{background:var(--c,var(--ink))}.tick[aria-checked=true] svg{opacity:1}
+.row .txt{flex:1;text-align:left;padding:10px 12px 10px 0;overflow-wrap:anywhere;min-width:0}
+.row.done .txt b,.row.done span.txt{text-decoration:line-through;color:var(--soft)}
+.row b{font-weight:600}
+.row .x{width:44px;height:50px;color:var(--soft);display:grid;place-items:center;flex:none}.row .x svg{width:18px;height:18px}
+.add{display:flex;gap:8px;margin-bottom:10px}
+.add input{flex:1;min-width:0}
+input,select,textarea{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;font-size:16px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0}
+.cols{display:grid;gap:22px}
+.colhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:44px}.colhead h2{flex:1}
+
+/* Calendar */
+.move{display:flex;gap:6px}
+.filters{margin-bottom:14px}
+.month{background:var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.dow{background:var(--enamel);text-align:center;font-size:13px;font-weight:600;padding:6px 0;color:var(--soft)}
+.cell{background:var(--paper);min-height:54px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0}
+.cell.out{background:#eef4f2}.cell.out .n{color:var(--soft)}
+.cell .n{font:700 15px var(--round);width:28px;height:28px;display:grid;place-items:center;border-radius:50%;align-self:center}
+.cell.today .n{background:var(--ink);color:#fff}
+.cell.sel{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--ink))}
+.chip{display:none;background:var(--c,var(--ink));color:var(--t,#fff);border-radius:5px;padding:2px 6px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{display:none;font-size:12px;color:var(--soft);padding-left:4px}
+.picked{margin-top:18px}.picked h2{margin-bottom:10px}
+.week{display:grid;gap:14px}
+.wd{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
+.wd>button{align-self:start;text-align:center;border-radius:12px;padding:6px 0;font-size:13px;font-weight:600;color:var(--soft)}
+.wd>button strong{display:block;font:800 24px/1 var(--round);color:var(--ink)}
+.wd.today>button{background:var(--ink);color:#fff}.wd.today>button strong{color:#fff}
+.time{position:relative;background:var(--paper);border-radius:12px;overflow:hidden}
+.hr{height:56px;border-top:1px solid var(--enamel);font-size:12px;color:var(--soft);padding:3px 8px}
+.hr:first-child{border-top:0}
+.slot{position:absolute;overflow:hidden;padding:4px 8px;border-radius:8px;font-size:14px;line-height:1.25;border:1.5px solid var(--paper)}
+.nowline{position:absolute;left:52px;right:0;height:2px;background:var(--danger);z-index:2}
+.allday{display:grid;gap:6px;margin-bottom:10px}
+
+/* Sheets and forms */
+dialog{border:0;padding:0;background:var(--enamel);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(12,28,26,.5)}
+dialog form,.pane{padding:18px 18px calc(20px + var(--bot));display:grid;gap:16px}
+.dh{display:flex;align-items:center;gap:10px}.dh h2{flex:1;font-size:22px}
+label,.lab{display:grid;gap:5px;font-weight:600;font-size:15px;min-width:0}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.switch input{appearance:none;-webkit-appearance:none;width:52px;height:32px;min-height:0;border-radius:99px;background:#9fb1ad;border:0;padding:0;position:relative;flex:none;transition:background .15s}
+.switch input::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.switch input:checked{background:var(--ink)}.switch input:checked::after{left:23px}
+.days{display:flex;gap:5px}.days button{flex:1;height:44px;border-radius:10px;background:var(--enamel2);font-weight:700;min-width:0}
+.days [aria-pressed=true]{background:var(--ink);color:#fff}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
+.colors button{width:46px;height:46px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font:700 17px var(--round);max-width:100%}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--enamel),0 0 0 6px var(--ink)}
+.colors button:disabled{opacity:.38}
+.err{color:var(--danger);font-weight:600}
+.person{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--enamel);background:var(--paper);width:100%;text-align:left;min-height:60px}
+.person>div{flex:1;min-width:0}.person .disc{width:38px;height:38px;font-size:18px}
+.gate{max-width:430px;margin:0 auto;padding:calc(48px + var(--top)) 20px 40px;display:grid;gap:18px;width:100%}
+.gate form{display:grid;gap:14px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--bot));background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;gap:14px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;inset-inline:auto;left:50%}
+#toast:popover-open{display:flex}
+#toast button{font-weight:700;text-decoration:underline;min-height:34px}
+#dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:700 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
+
+@media(min-width:760px){
+  .frame{flex-direction:row}
+  nav{position:sticky;top:0;height:100dvh;flex-direction:column;width:96px;border-top:0;border-right:1px solid var(--line);padding:calc(16px + var(--top)) 8px;gap:6px;justify-content:flex-start;flex:none}
+  nav button{flex:none;padding:10px 0;font-size:13px}
+  main{padding:calc(22px + var(--top)) 26px calc(26px + var(--bot))}
+  .notice~.frame main{padding-top:22px}
+  .cols{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+  dialog{width:520px;margin:auto;border-radius:20px}
+  #toast{bottom:26px}
+  .cell{min-height:calc((100dvh - 250px)/6);padding:5px}.cell .n{align-self:flex-start}
+  .dots{display:none}.chip,.more{display:block}
+  .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .wd{grid-template-columns:minmax(0,1fr);align-content:start}
+  .week .ev{padding:7px 9px;font-size:15px}
+}
+@media(min-width:960px){
+  .board{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+  .sheet{min-height:calc(100dvh - 60px)}
+  .num{font-size:150px}.dayhead h1{font-size:36px}.clock{font-size:34px}
+  .board .ev{padding:12px 16px;font-size:19px}.board .ev .sub{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<div id="dim" hidden></div>
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ============ Small helpers ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const newId = (n = 16) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+const local = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const DEL = Symbol("delete field");
+const I = {
+  today: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
+  lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', chores: '<path d="M4 12l5 5L20 6"/>', family: '<circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.500 2 5.500 6M15.500 14.500c3.500-.8 6 1.500 6 4.500"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M4 12l5 5L20 6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
+};
+const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+/* ============ Dates (family wall-clock time, stored as plain text) ============ */
+const p2 = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const utc = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const iso = d => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const diff = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
+const dow = s => utc(s).getUTCDay();
+const today = () => ymd(new Date());
+const nowHM = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fmt = (s, o) => utc(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+const nice = s => s === today() ? "Today" : s === addDays(today(), 1) ? "Tomorrow" : fmt(s, { weekday: "long", month: "long", day: "numeric" });
+const t12 = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + p2(m) : ""} ${h < 12 ? "AM" : "PM"}`; };
+const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const hm = m => `${p2(Math.floor(m / 60) % 24)}:${p2(m % 60)}`;
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/* Does a repeating item start on this date? */
+function startsOn(ev, s) {
+  if (s < ev.date) return false;
+  const r = ev.repeat;
+  if (!r) return s === ev.date;
+  if (r.until && s > r.until) return false;
+  if ((ev.except || []).includes(s)) return false;
+  const n = r.every || 1, a = utc(ev.date), b = utc(s);
+  if (r.freq === "daily") return diff(ev.date, s) % n === 0;
+  if (r.freq === "weekly") {
+    const wk = x => addDays(x, -dow(x));
+    return (r.days?.length ? r.days : [dow(ev.date)]).includes(dow(s)) && (diff(wk(ev.date), wk(s)) / 7) % n === 0;
+  }
+  if (r.freq === "monthly") return a.getUTCDate() === b.getUTCDate();
+  if (r.freq === "yearly") return s.slice(5) === ev.date.slice(5);
+  return false;
+}
+/* Everything on one day, in order. Each result knows which occurrence it is. */
+function onDay(events, s) {
+  const out = [];
+  for (const ev of events) {
+    const span = Math.max(0, diff(ev.date, ev.endDate || ev.date));
+    for (let i = 0; i <= span; i++) {
+      const start = addDays(s, -i);
+      if (startsOn(ev, start)) out.push({ ev, start, first: i === 0, last: i === span, multi: span > 0 });
+    }
+  }
+  const key = o => (o.ev.allDay || !o.first) ? "" : o.ev.start;
+  return out.sort((a, b) => key(a).localeCompare(key(b)) || a.ev.title.localeCompare(b.ev.title));
+}
+function repeatText(r) {
+  if (!r) return "";
+  const until = r.until ? ` until ${fmt(r.until, { month: "short", day: "numeric" })}` : "";
+  if (r.freq === "weekly") {
+    const d = (r.days || []).map(x => DAYS[x].slice(0, 3)).join(", ");
+    return (r.every === 2 ? "Every 2 weeks" : "Every week") + (d ? " on " + d : "") + until;
+  }
+  return { daily: "Every day", monthly: "Every month", yearly: "Every year" }[r.freq] + until;
+}
+const choreDue = (c, s) => c.freq === "once"
+  ? (Object.keys(c.done || {}).length ? !!c.done[s] : c.date <= s)
+  : c.date <= s && (c.freq === "daily" || (c.days || []).includes(dow(s)));
+
+/* ============ People and colors ============ */
+const COLORS = { tomato: ["#c93a2b", "Tomato"], tangerine: ["#ef8a1d", "Tangerine"], marigold: ["#f2c230", "Marigold"], fern: ["#3b8038", "Fern"], teal: ["#00807a", "Teal"], sky: ["#5bb4e8", "Sky"], cobalt: ["#2f5fd0", "Cobalt"], plum: ["#7c3f9e", "Plum"], raspberry: ["#c4246b", "Raspberry"], blossom: ["#f39ab8", "Blossom"], cocoa: ["#80543a", "Cocoa"], lime: ["#a9c93a", "Lime"] };
+const lightOnes = new Set(["tangerine", "marigold", "sky", "blossom", "lime"]);
+const tint = id => `--c:${COLORS[id]?.[0] || "#17312e"};--t:${lightOnes.has(id) ? "#17231f" : "#fff"}`;
+const usedColors = (people, except) => new Map(Object.entries(people).filter(([id]) => id !== except).map(([id, p]) => [p.color, p]));
+function randomColor(people) {
+  const used = usedColors(people), free = Object.keys(COLORS).filter(c => !used.has(c));
+  if (!free.length) throw new Error("All 12 colors are taken.");
+  return free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length];
+}
+const persons = () => Object.entries(S.family?.people || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.order - b.order);
+const disc = (p, cls = "") => `<span class="disc ${cls}" style="background:${COLORS[p.color]?.[0]};color:${lightOnes.has(p.color) ? "#17231f" : "#fff"}">${esc(p.name[0]?.toUpperCase())}</span>`;
+const evPeople = ev => persons().filter(p => (ev.people || []).includes(p.id));
+const evTint = ev => { const w = evPeople(ev); return w.length === 1 ? tint(w[0].color) : ""; };
+
+/* ============ Storage: preview (memory) or Firebase ============ */
+const S = { mode: "loading", user: null, family: null, events: [], lists: [], items: [], chores: [] };
+const KINDS = ["events", "lists", "items", "chores"];
+let store;
+
+function setPath(obj, path, v) {
+  const k = path.split("."), last = k.pop();
+  let o = obj; for (const x of k) o = o[x] ??= {};
+  v === DEL ? delete o[last] : o[last] = v;
+}
+function demoStore() {
+  const t = today(), P = "demo1", A = "demo2", people = {};
+  people[P] = { name: "Alex", color: randomColor(people), uid: "me", order: 0 };
+  people[A] = { name: "Jordan", color: randomColor(people), uid: null, order: 1 };
+  S.family = { id: "demo", name: "Our family", people, members: { me: P } };
+  S.user = { uid: "me", email: "preview" };
+  const e = (title, off, start, end, who, more = {}) => ({ id: newId(), title, date: addDays(t, off), endDate: addDays(t, off), allDay: !start, start: start || "", end: end || "", people: who, repeat: null, except: [], location: "", notes: "", ...more });
+  S.events = [e("Coffee with Sam", 0, "09:00", "10:00", [A], { location: "Corner Cafe" }), e("Farmers market", 0, "10:30", "12:00", []), e("Haircut", 0, "15:00", "15:45", [P]), e("Dinner reservation", 0, "18:30", "20:30", [P, A], { location: "Downtown" }),
+    e("Trash and recycling", 1, "", "", [P], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 1))], until: null } }), e("Yoga", 2, "17:30", "18:30", [A], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 2))], until: null } }), e("Dentist", 3, "08:15", "09:00", [P]), e("Weekend away", 5, "", "", [], { endDate: addDays(t, 7) })];
+  S.lists = [{ id: "g", name: "Groceries", order: 0 }, { id: "d", name: "To-dos", order: 1 }];
+  S.items = [["g", "Bread flour"], ["g", "Eggs"], ["g", "Olive oil"], ["g", "Coffee"], ["d", "Renew car registration"], ["d", "Book campsite"]].map(([listId, text], i) => ({ id: newId(), listId, text, done: i === 3, at: i }));
+  S.chores = [{ title: "Unload dishwasher", pid: P, freq: "daily", days: [] }, { title: "Water plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe counters", pid: A, freq: "daily", days: [] }, { title: "Change air filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
+  S.mode = "app";
+  const again = () => render();
+  return {
+    demo: true,
+    put(k, id, d) { S[k] = [...S[k].filter(x => x.id !== id), { ...structuredClone(d), id }]; again(); },
+    patch(k, id, d) { const o = S[k].find(x => x.id === id); if (o) for (const f in d) setPath(o, f, d[f]); again(); },
+    del(k, ids) { S[k] = S[k].filter(x => ![].concat(ids).includes(x.id)); again(); },
+    async putMany(k, docs) { S[k] = [...S[k], ...docs]; again(); },
+    async people(fn) { const n = structuredClone(S.family.people); fn(n); S.family.people = n; again(); },
+    async rename(name) { S.family.name = name; again(); },
+    async invite() { throw new Error("Invite links work once the app is connected to Firebase."); },
+  };
+}
+
+async function firebaseStore(cfg) {
+  const base = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+  const [A, U, F] = await Promise.all(["app", "auth", "firestore"].map(n => import(base + n + ".js")));
+  const app = A.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, authDomain: cfg.projectId + ".firebaseapp.com" });
+  const auth = U.getAuth(app);
+  let db;
+  try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+  catch { db = F.getFirestore(app); }
+  let stops = [], fid = null;
+  const ref = (...p) => F.doc(db, ...p);
+  const famRef = () => ref("families", fid);
+  const conv = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === DEL ? F.deleteField() : v]));
+  const fail = e => { console.error(e); toast(e.code === "permission-denied" ? "Not saved. Check the database rules in Firebase." : "Not saved. " + e.message); };
+  const stop = () => { stops.forEach(f => f()); stops = []; };
+
+  function open(id) {
+    stop(); fid = id; S.mode = "loading"; render();
+    const lost = e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); };
+    stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); }, lost));
+    for (const k of KINDS) stops.push(F.onSnapshot(F.collection(db, "families", id, k), q => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); }, lost));
+  }
+  async function route() {
+    const code = joinCode();
+    const me = await F.getDoc(ref("users", S.user.uid));
+    if (me.exists() && me.data().family) { if (code) { setJoin(null); toast("This account already has a profile."); } return open(me.data().family); }
+    if (code) {
+      const inv = await F.getDoc(ref("invites", code));
+      if (inv.exists() && inv.data().expires.toMillis() > Date.now()) { S.invite = { code, ...inv.data() }; S.mode = "claim"; return render(); }
+      setJoin(null); S.mode = "badlink"; return render();
+    }
+    S.mode = "create"; render();
+  }
+  const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); });
+
+  U.onAuthStateChanged(auth, u => {
+    stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; KINDS.forEach(k => S[k] = []);
+    if (!u) { S.mode = "signin"; return render(); }
+    S.mode = "loading"; render(); go();
+  });
+  return {
+    signUp: (e, p) => U.createUserWithEmailAndPassword(auth, e, p),
+    signIn: (e, p) => U.signInWithEmailAndPassword(auth, e, p),
+    reset: e => U.sendPasswordResetEmail(auth, e),
+    signOut: () => U.signOut(auth),
+    retry: go,
+    async create(name, names) {
+      const id = newId(20), people = {}, uid = S.user.uid; let mine;
+      names.forEach((n, i) => { const pid = newId(8); if (!i) mine = pid; people[pid] = { name: n, color: randomColor(people), uid: i ? null : uid, order: i }; });
+      const b = F.writeBatch(db);
+      b.set(ref("families", id), { name, people, members: { [uid]: mine }, claimCode: "" });
+      b.set(ref("users", uid), { family: id });
+      await b.commit();
+      const c = F.writeBatch(db);
+      c.set(ref("families", id, "lists", newId()), { name: "Groceries", order: 0 });
+      c.set(ref("families", id, "lists", newId()), { name: "To-dos", order: 1 });
+      await c.commit();
+      open(id);
+    },
+    async invite(pid) {
+      const code = newId(24);
+      await F.setDoc(ref("invites", code), { family: fid, person: pid, name: S.family.people[pid].name, expires: F.Timestamp.fromMillis(Date.now() + 7 * 864e5) });
+      return location.href.split("#")[0] + "#join=" + code;
+    },
+    async claim() {
+      const { code, family, person } = S.invite, uid = S.user.uid, b = F.writeBatch(db);
+      b.update(ref("families", family), { ["members." + uid]: person, [`people.${person}.uid`]: uid, claimCode: code });
+      b.set(ref("users", uid), { family });
+      b.delete(ref("invites", code));
+      await b.commit();
+      setJoin(null); open(family);
+    },
+    people: fn => F.runTransaction(db, async tx => {
+      const people = structuredClone((await tx.get(famRef())).data().people);
+      fn(people); tx.update(famRef(), { people });
+    }),
+    rename: name => F.updateDoc(famRef(), { name }),
+    put(k, id, d) { const { id: _, ...rest } = d; F.setDoc(ref("families", fid, k, id), rest).catch(fail); },
+    patch(k, id, d) { F.updateDoc(ref("families", fid, k, id), conv(d)).catch(fail); },
+    del(k, ids) { const b = F.writeBatch(db); [].concat(ids).slice(0, 450).forEach(i => b.delete(ref("families", fid, k, i))); b.commit().catch(fail); },
+    async putMany(k, docs) { for (let i = 0; i < docs.length; i += 400) { const b = F.writeBatch(db); docs.slice(i, i + 400).forEach(({ id, ...d }) => b.set(ref("families", fid, k, id), d)); await b.commit(); } },
+  };
+}
+/* The invite code survives signing up, then is cleared */
+function setJoin(c) { local.set("fc-join", c); if (!c && location.hash.includes("join=")) history.replaceState(null, "", location.pathname + location.search); }
+const joinCode = () => { const m = location.hash.match(/join=([a-z0-9]{24})/); if (m) local.set("fc-join", m[1]); return m ? m[1] : local.get("fc-join"); };
+
+/* ============ Screens ============ */
+const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null };
+const wall = () => local.get("fc-wall") === "1";
+
+function render() {
+  const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
+  const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
+  $("#app").innerHTML = S.mode === "app" ? shell() : gate();
+  for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
+  if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
+function shell() {
+  const tabs = [["today", "Today"], ["calendar", "Calendar"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
+  return `${store.demo ? '<div class="notice">Preview with sample data. Nothing here is saved.</div>' : ""}
+  <div class="frame"><nav aria-label="Main">${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${V.tab === k ? 'aria-current="page"' : ""}>${ico(k)}${l}</button>`).join("")}</nav>
+  <main>${{ today: vToday, calendar: vCalendar, lists: vLists, chores: vChores, family: vFamily }[V.tab]()}</main></div>`;
+}
+const evBlock = (o, s) => {
+  const e = o.ev, w = evPeople(e);
+  const time = e.allDay ? "All day" : !o.first ? (o.last ? "Until " + t12(e.end) : "All day") : t12(e.start) + (e.end ? " to " + t12(e.end) : "");
+  const past = s < today() || (s === today() && !e.allDay && o.last && (e.end || e.start) <= nowHM());
+  return `<button class="ev ${past ? "past" : ""}" style="${evTint(e)}" data-a="event" data-id="${e.id}" data-v="${o.start}"><b>${esc(e.title)}</b><span class="sub">${time}${e.location ? `<span>${esc(e.location)}</span>` : ""}${w.length > 1 ? `<span class="discs">${w.map(p => disc(p, "s")).join("")}</span>` : ""}</span></button>`;
+};
+const agenda = (list, s, none) => list.length ? `<div class="agenda">${list.map(o => evBlock(o, s)).join("")}</div>` : `<p class="none">${none}</p>`;
+const tick = (on, a, id, label, style = "", v = "") => `<button class="tick" role="checkbox" aria-checked="${on}" aria-label="${esc(label)}" data-a="${a}" data-id="${id}" data-v="${v}" style="${style}"><i>${ico("check")}</i></button>`;
+
+function vToday() {
+  const t = today(), ev = onDay(S.events, t), tm = addDays(t, 1), nx = onDay(S.events, tm);
+  const due = S.chores.filter(c => choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
+  const list = lists()[0];
+  return `<div class="board"><section class="sheet"><div class="perf"></div>
+    <div class="dayhead"><div class="num">${utc(t).getUTCDate()}</div><div><h1>${fmt(t, { weekday: "long" })}</h1><span class="soft">${fmt(t, { month: "long", year: "numeric" })}</span>${wall() ? `<div class="clock" id="clock">${t12(nowHM())}</div>` : ""}</div></div>
+    ${agenda(ev, t, "Nothing planned today.")}
+    <button class="link" data-a="newEvent" data-v="${t}">Add an event</button>
+    <div class="next"><h2>Tomorrow</h2>${agenda(nx, tm, "Nothing planned yet.")}</div></section>
+  <div class="side"><section><h2>Chores today</h2>${due.length ? `<div class="rows">${due.map(c => choreRow(c, t)).join("")}</div>` : '<p class="none">No chores due today.</p>'}</section>
+  ${list ? `<section><h2>${esc(list.name)}</h2>${listBody(list, 8)}</section>` : ""}</div></div>`;
+}
+function choreRow(c, s, sched) {
+  const p = S.family.people[c.pid], on = !!c.done?.[s];
+  return `<div class="row ${on ? "done" : ""}">${sched ? '<span style="width:14px"></span>' : tick(on, "choreTick", c.id, "Done: " + c.title, p ? tint(p.color) : "", s)}<button class="txt" data-a="chore" data-id="${c.id}"><b>${esc(c.title)}</b>${sched ? `<div class="soft small">${sched}</div>` : ""}</button>${p ? `<span style="padding-right:12px">${disc(p)}</span>` : ""}</div>`;
+}
+function vChores() {
+  const t = today(), groups = [...persons().map(p => [p.id, p.name, p]), [null, "Anyone", null]];
+  const choreText = c => c.freq === "daily" ? "Every day" : c.freq === "weekly" ? c.days.map(d => DAYS[d].slice(0, 3)).join(", ") : Object.keys(c.done || {}).length ? "Done" : "Once, " + nice(c.date).toLowerCase();
+  const rest = S.chores.filter(c => !choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
+  return `<div class="head"><h1>Chores</h1><button class="btn" data-a="newChore">Add chore</button></div><div class="cols">${groups.map(([id, name, p]) => {
+    const c = S.chores.filter(c => (S.family.people[c.pid] ? c.pid : null) === id && choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
+    if (!c.length && !p) return "";
+    return `<section><div class="colhead">${p ? disc(p) : ""}<h2>${esc(name)}</h2><span class="soft">${c.length ? `${c.filter(x => x.done?.[t]).length} of ${c.length} done` : ""}</span></div>${c.length ? `<div class="rows">${c.map(x => choreRow(x, t)).join("")}</div>` : '<p class="none">Nothing due today.</p>'}</section>`;
+  }).join("")}</div>${rest.length ? `<h2 style="margin:26px 0 8px">Not due today</h2><div class="rows">${rest.map(c => choreRow(c, t, choreText(c))).join("")}</div>` : ""}`;
+}
+const lists = () => [...S.lists].sort((a, b) => a.order - b.order);
+function listBody(l, max) {
+  const all = S.items.filter(i => i.listId === l.id).sort((a, b) => a.done - b.done || a.at - b.at), items = max ? all.filter(i => !i.done).slice(0, max) : all, checked = all.filter(i => i.done).length, hidden = max ? all.length - checked - items.length : 0;
+  return `<form class="add" data-f="item" data-id="${l.id}"><input id="add-${l.id}" aria-label="Add to ${esc(l.name)}" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="icon" aria-label="Add">${ico("plus")}</button></form>
+  ${items.length ? `<div class="rows">${items.map(i => `<div class="row ${i.done ? "done" : ""}">${tick(i.done, "itemTick", i.id, i.text)}<span class="txt">${esc(i.text)}</span>${max ? "" : `<button class="x" data-a="itemDel" data-id="${i.id}" aria-label="Delete ${esc(i.text)}">${ico("x")}</button>`}</div>`).join("")}</div>` : '<p class="none">Nothing on this list.</p>'}
+  ${hidden ? `<button class="link" data-a="tab" data-v="lists">See ${hidden} more</button>` : ""}
+  ${!max && checked ? `<button class="link" data-a="clear" data-id="${l.id}">Clear ${checked} checked</button>` : ""}`;
+}
+function vLists() {
+  return `<div class="head"><h1>Lists</h1><button class="btn" data-a="newList">New list</button></div><div class="cols">${lists().map(l => `<section><div class="colhead"><h2>${esc(l.name)}</h2><button class="icon" data-a="list" data-id="${l.id}" aria-label="Edit ${esc(l.name)}">${ico("more")}</button></div>${listBody(l)}</section>`).join("") || '<p class="none">Make a list to get started.</p>'}</div>`;
+}
+
+const shown = () => S.events.filter(e => { const w = evPeople(e); return !w.length ? true : w.some(p => !V.hide.has(p.id)); });
+function vCalendar() {
+  const d = V.date, sun = addDays(d, -dow(d)), sat = addDays(sun, 6), sm = { month: "short", day: "numeric" };
+  const title = V.view === "month" ? fmt(d, { month: "long", year: "numeric" }) : V.view === "week" ? `${fmt(sun, sm)} to ${fmt(sat, sm)}` : nice(d);
+  return `<div class="head"><h1>${title}</h1><button class="btn" data-a="newEvent" data-v="${d}">Add event</button></div>
+  <div class="head"><div class="seg">${["day", "week", "month"].map(v => `<button data-a="view" data-v="${v}" aria-pressed="${V.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div><span style="flex:1"></span>
+  <div class="move"><button class="icon" data-a="step" data-v="-1" aria-label="Previous ${V.view}">${ico("left")}</button><button class="icon" data-a="goToday" style="width:auto;padding:0 12px;font-weight:600">Today</button><button class="icon" data-a="step" data-v="1" aria-label="Next ${V.view}">${ico("right")}</button></div></div>
+  <div class="who filters" aria-label="Show">${persons().map(p => `<button data-a="filter" data-v="${p.id}" aria-pressed="${!V.hide.has(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div>
+  ${{ day: vDay, week: vWeek, month: vMonth }[V.view](shown())}`;
+}
+function vMonth(evs) {
+  const d = V.date, first = d.slice(0, 8) + "01", from = addDays(first, -dow(first));
+  let h = DAYS.map(x => `<div class="dow">${x.slice(0, 3)}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const s = addDays(from, i); if (i === 35 && s.slice(0, 7) !== d.slice(0, 7)) break;
+    const o = onDay(evs, s);
+    h += `<button class="cell ${s.slice(0, 7) !== d.slice(0, 7) ? "out" : ""} ${s === today() ? "today" : ""} ${s === d ? "sel" : ""}" data-a="pick" data-v="${s}" aria-label="${fmt(s, { month: "long", day: "numeric" })}, ${o.length} event${o.length === 1 ? "" : "s"}"><span class="n">${utc(s).getUTCDate()}</span><span class="dots">${o.slice(0, 4).map(x => `<i style="${evTint(x.ev)}"></i>`).join("")}</span>${o.slice(0, o.length > 3 ? 2 : 3).map(x => `<span class="chip" style="${evTint(x.ev)}">${esc(x.ev.title)}</span>`).join("")}${o.length > 3 ? `<span class="more">${o.length - 2} more</span>` : ""}</button>`;
+  }
+  return `<div class="month">${h}</div><div class="picked"><h2>${nice(d)}</h2>${agenda(onDay(evs, d), d, "Nothing planned.")}</div>`;
+}
+function vWeek(evs) {
+  const sun = addDays(V.date, -dow(V.date));
+  return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = addDays(sun, i), o = onDay(evs, s); return `<div class="wd ${s === today() ? "today" : ""}"><button data-a="openDay" data-v="${s}" aria-label="${fmt(s, { weekday: "long", month: "long", day: "numeric" })}">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></button><div class="agenda">${o.map(x => evBlock(x, s)).join("") || '<span class="none">Free</span>'}</div></div>`; }).join("")}</div>`;
+}
+function vDay(evs) {
+  const s = V.date, all = onDay(evs, s), top = all.filter(o => o.ev.allDay || (!o.first && !o.last));
+  const timed = all.filter(o => !top.includes(o)).map(o => { const a = o.first ? mins(o.ev.start) : 0; let b = o.last ? mins(o.ev.end || o.ev.start) : 1440; return { o, a, b: Math.min(1440, Math.max(b, a + 30)) }; }).sort((x, y) => x.a - y.a || y.b - x.b);
+  const from = Math.min(7, ...timed.map(x => Math.floor(x.a / 60))), to = Math.max(21, ...timed.map(x => Math.ceil(x.b / 60)));
+  let group = [], end = -1; const flush = () => { const n = Math.max(0, ...group.map(g => g.lane)) + 1; group.forEach(g => g.n = n); group = []; };
+  for (const x of timed) { if (x.a >= end) { flush(); end = -1; } const busy = new Set(group.filter(g => g.b > x.a).map(g => g.lane)); x.lane = 0; while (busy.has(x.lane)) x.lane++; group.push(x); end = Math.max(end, x.b); } flush();
+  const y = m => (m - from * 60) / 60 * 56, now = mins(nowHM());
+  return `${top.length ? `<div class="allday">${top.map(o => evBlock(o, s)).join("")}</div>` : ""}<div class="time">${Array.from({ length: to - from }, (_, i) => `<div class="hr">${t12(p2(from + i) + ":00")}</div>`).join("")}
+  ${timed.map(x => `<button class="ev slot" style="${evTint(x.o.ev)};top:${y(x.a)}px;height:${y(x.b) - y(x.a)}px;left:calc(54px + (100% - 60px) * ${x.lane / x.n});width:calc((100% - 60px) / ${x.n})" data-a="event" data-id="${x.o.ev.id}" data-v="${x.o.start}"><b>${esc(x.o.ev.title)}</b>${x.b - x.a >= 45 ? t12(x.o.ev.start) + (x.o.ev.location ? ", " + esc(x.o.ev.location) : "") : ""}</button>`).join("")}
+  ${s === today() && now >= from * 60 && now <= to * 60 ? `<div class="nowline" style="top:${y(now)}px"></div>` : ""}</div>`;
+}
+function vFamily() {
+  const mine = S.family.members[S.user.uid];
+  return `<div class="head"><h1>${esc(S.family.name)}</h1><button class="btn plain" data-a="renameFam">Rename</button></div>
+  <div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<button class="person" data-a="person" data-id="${p.id}">${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${p.id === mine ? "You" : p.uid ? "Joined" : "Hasn't joined yet"}, ${COLORS[p.color]?.[1].toLowerCase()}</div></div>${ico("right").replace("<svg", '<svg width="20" height="20"')}</button>`).join("")}</div><button class="link" data-a="newPerson">Add a person</button></section>
+  <section><h2>This device</h2><label class="switch"><span>Wall display<div class="soft small" style="font-weight:400">Keeps the screen on, shows a clock, dims from 9 PM to 6 AM and returns to Today when left alone.</div></span><input type="checkbox" data-c="wall" ${wall() ? "checked" : ""}></label></section>
+  <section><h2 style="margin-bottom:8px">Events you already have</h2><button class="btn plain" data-a="import">Import from Apple Calendar</button></section>
+  ${store.demo ? "" : `<section><p class="soft small">Signed in as ${esc(S.user.email)}</p><button class="btn plain" data-a="signOut">Sign out</button></section>`}</div>`;
+}
+
+/* Before the app opens: sign in, create, claim */
+function gate() {
+  const m = S.mode, wrap = h => `<div class="gate">${h}</div>`;
+  if (m === "loading") return wrap('<p class="soft">Opening your calendar...</p>');
+  if (m === "error") return wrap(`<h1>Can't open the calendar</h1><p>${esc(S.error)}</p><button class="btn" data-a="retry">Try again</button>${S.user ? '<button class="link" data-a="signOut">Sign out</button>' : ""}`);
+  if (m === "badlink") return wrap('<h1>This invite has expired</h1><p>Each link works once, for 7 days. Ask for a new one, then open it here.</p><button class="link" data-a="signOut">Sign out</button>');
+  if (m === "claim") return wrap(`<h1>Hi, ${esc(S.invite.name)}</h1><p>This links ${esc(S.invite.name)}'s profile to ${esc(S.user.email)}. You'll see the same calendar, lists and chores as the rest of the family.</p><button class="btn" data-a="claim">Claim my profile</button><button class="link" data-a="signOut">Use a different email</button><p class="err" id="gerr" role="alert"></p>`);
+  if (m === "create") return wrap(`<h1>Set up your family</h1><p class="soft">Everyone gets a random color. You can change it later.</p><form data-f="create"><label>Family name<input id="c-fam" maxlength="40" placeholder="Our family"></label><label>Your name<input id="c-me" required maxlength="24" autocomplete="given-name"></label><label>Who else is in it?<input id="c-other" maxlength="24" placeholder="Add more people later"></label><p class="err" id="gerr" role="alert"></p><button class="btn">Create family</button></form><p class="soft small">Were you sent an invite? Open that link instead.</p><button class="link" data-a="signOut">Sign out</button>`);
+  const up = V.auth ? V.auth === "up" : !!joinCode();
+  return wrap(`<h1>${joinCode() ? "Join your family on Docket" : "Docket"}</h1><p class="soft">${up ? "Make an account to get started." : "Sign in to see your calendar."}</p><form data-f="auth" data-v="${up ? "up" : "in"}"><label>Email<input id="a-mail" type="email" required autocomplete="username" inputmode="email"></label><label>Password<input id="a-pass" type="password" required minlength="8" autocomplete="${up ? "new-password" : "current-password"}"></label>${up ? '<p class="soft small" style="margin:0">Use at least 8 characters, and not a password from another site.</p>' : ""}<p class="err" id="gerr" role="alert"></p><button class="btn">${up ? "Create account" : "Sign in"}</button></form><button class="link" data-a="authMode" data-v="${up ? "in" : "up"}">${up ? "I already have an account" : "Create an account"}</button>${up ? "" : '<button class="link" data-a="reset">Reset my password</button>'}`);
+}
+
+/* ============ Dialogs ============ */
+const dlg = $("#dlg"); let D = null;
+function openD(d) { D = d; drawD(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+const closeD = () => { D = null; dlg.close(); };
+dlg.addEventListener("close", () => { if (!dlg.open) D = null; });
+dlg.addEventListener("click", e => { if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closeD(); } });
+const dh = t => `<div class="dh"><h2>${t}</h2><button type="button" class="icon" data-a="close" aria-label="Close">${ico("x")}</button></div>`;
+const err = () => `<p class="err" id="derr" role="alert" ${D.err ? "" : "hidden"}>${esc(D.err || "")}</p>`;
+const dayPick = days => `<div class="days">${DAYS.map((n, i) => `<button type="button" data-a="dday" data-v="${i}" aria-label="${n}" aria-pressed="${days.includes(i)}">${n[0]}</button>`).join("")}</div>`;
+const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`;
+
+function drawD() {
+  const at = dlg.scrollTop; dlg.innerHTML = DLG[D.kind](); dlg.scrollTop = at;
+}
+const DLG = {
+  event() {
+    const e = D.e, all = !e.people.length;
+    return `<form data-f="event">${dh(D.id ? "Edit event" : "New event")}
+    <label>Title<input name="title" required maxlength="120" value="${esc(e.title)}" autocomplete="off"></label>
+    <fieldset><legend>Who</legend><div class="who"><button type="button" data-a="dwho" data-v="" aria-pressed="${all}">Everyone</button>${persons().map(p => `<button type="button" data-a="dwho" data-v="${p.id}" aria-pressed="${e.people.includes(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
+    <label class="switch">All day<input type="checkbox" name="allDay" data-c="redraw" ${e.allDay ? "checked" : ""}></label>
+    <div class="two"><label>Starts<input type="date" name="date" required data-c="evDate" value="${e.date}"></label>${e.allDay ? `<label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label>` : `<label>Time<input type="time" name="start" required data-c="evStart" value="${e.start}"></label>`}</div>
+    ${e.allDay ? "" : `<div class="two"><label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label><label>Time<input type="time" name="end" required value="${e.end}"></label></div>`}
+    <label>Repeats<select name="freq" data-c="redraw">${[["", "Doesn't repeat"], ["daily", "Every day"], ["weekly", "Every week"], ["weekly2", "Every 2 weeks"], ["monthly", "Every month"], ["yearly", "Every year"]].map(([v, l]) => opt(v, l, e.freq)).join("")}</select></label>
+    ${e.freq.startsWith("weekly") ? `<fieldset><legend>On these days</legend>${dayPick(e.days)}</fieldset>` : ""}
+    ${e.freq ? `<label>Stop repeating after (optional)<input type="date" name="until" value="${e.until || ""}"></label>` : ""}
+    <label>Location<input name="location" maxlength="120" value="${esc(e.location)}" autocomplete="off"></label>
+    <label>Notes<textarea name="notes" rows="2" maxlength="1000">${esc(e.notes)}</textarea></label>
+    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add event"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="evDel">Delete event</button>' : ""}</form>`;
+  },
+  scope() {
+    const del = D.what === "delete";
+    return `<div class="pane">${dh(del ? "Delete repeating event" : "Change repeating event")}<p style="margin:0">${esc(D.orig.title)}, ${repeatText(D.orig.repeat).toLowerCase()}</p>
+    <button class="btn wide" data-a="scope" data-v="one">Only ${fmt(D.occ, { weekday: "long", month: "short", day: "numeric" })}</button>${del ? '<button class="btn plain wide" data-a="scope" data-v="after">This one and all later ones</button>' : ""}<button class="btn plain wide" data-a="scope" data-v="all">Every time</button></div>`;
+  },
+  chore() {
+    const c = D.c;
+    return `<form data-f="chore">${dh(D.id ? "Edit chore" : "New chore")}<label>Chore<input name="title" required maxlength="80" value="${esc(c.title)}" autocomplete="off"></label>
+    <fieldset><legend>Who</legend><div class="who"><button type="button" data-a="cwho" data-v="" aria-pressed="${!c.pid}">Anyone</button>${persons().map(p => `<button type="button" data-a="cwho" data-v="${p.id}" aria-pressed="${c.pid === p.id}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
+    <label>How often<select name="freq" data-c="redraw">${[["daily", "Every day"], ["weekly", "Certain days"], ["once", "Just once"]].map(([v, l]) => opt(v, l, c.freq)).join("")}</select></label>
+    ${c.freq === "weekly" ? `<fieldset><legend>On these days</legend>${dayPick(c.days)}</fieldset>` : `<label>${c.freq === "once" ? "Due" : "Starting"}<input type="date" name="date" required value="${c.date}"></label>`}
+    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add chore"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="choreDel">Delete chore</button>' : ""}</form>`;
+  },
+  list() { return `<form data-f="list">${dh(D.id ? "Edit list" : "New list")}<label>Name<input name="name" required maxlength="40" value="${esc(D.name)}" autocomplete="off"></label><button class="btn wide">${D.id ? "Save changes" : "Create list"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="listDel">Delete list</button>' : ""}</form>`; },
+  fam() { return `<form data-f="fam">${dh("Rename family")}<label>Name<input name="name" required maxlength="40" value="${esc(S.family.name)}"></label>${err()}<button class="btn wide">Save changes</button></form>`; },
+  person() {
+    const used = usedColors(S.family.people, D.id), p = S.family.people[D.id];
+    return `<form data-f="person">${dh(D.id ? esc(p?.name) : "Add a person")}<label>Name<input name="name" required maxlength="24" value="${esc(D.name)}" autocomplete="off"></label>
+    ${D.id ? `<fieldset><legend>Color</legend><div class="colors">${Object.entries(COLORS).map(([c, [, n]]) => { const o = used.get(c); return `<button type="button" data-a="color" data-v="${c}" style="${tint(c)}" aria-pressed="${D.color === c}" aria-label="${n}${o ? ", taken by " + esc(o.name) : ""}" ${o ? "disabled" : ""}>${o ? esc(o.name[0].toUpperCase()) : D.color === c ? ico("check").replace("<svg", '<svg width="22"') : ""}</button>`; }).join("")}</div><p class="soft small" style="margin:10px 0 0">Faded colors with a letter belong to someone else.</p></fieldset>` : '<p class="soft" style="margin:0">They\'ll get a random color that nobody else has.</p>'}
+    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add person"}</button>
+    ${D.id && !p?.uid ? `<div style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><b>${esc(p?.name)} hasn't joined yet</b><span class="soft small">Create a private link and send it to them. It works once and expires in 7 days.</span>${D.link ? `<input readonly id="invlink" value="${esc(D.link)}" aria-label="Invite link"><button type="button" class="btn wide" data-a="share">Share link</button>` : '<button type="button" class="btn plain wide" data-a="invite">Create invite link</button>'}<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button></div>` : ""}</form>`;
+  },
+  import() { return `<form data-f="import">${dh("Import from Apple Calendar")}<p style="margin:0">Run the Calendar Export script in Scriptable first. It copies your events, so you can paste them here.</p><label>Copied events<textarea name="data" rows="5" required placeholder="Paste here"></textarea></label><p class="soft small" style="margin:0">Events come in for everyone. Open one to change who it's for. Importing twice won't create duplicates.</p>${err()}<button class="btn wide">Import events</button></form>`; },
+};
+/* Copy typed values into the draft before redrawing */
+function sync() {
+  const f = dlg.querySelector("form"); if (!f || !D) return;
+  const v = Object.fromEntries(new FormData(f)), o = D.e || D.c || D;
+  for (const k in v) if (k !== "data") o[k] = v[k];
+  if (D.e) D.e.allDay = f.allDay.checked;
+}
+function draft(ev, occ) {
+  const r = ev.repeat, shift = diff(ev.date, occ);
+  return { title: ev.title, people: [...ev.people], allDay: ev.allDay, date: occ, endDate: addDays(ev.endDate || ev.date, shift), start: ev.start || "09:00", end: ev.end || "10:00", freq: r ? r.freq + (r.freq === "weekly" && r.every === 2 ? "2" : "") : "", days: r?.days?.length ? [...r.days] : [dow(ev.date)], until: r?.until || "", location: ev.location || "", notes: ev.notes || "" };
+}
+function fromDraft(e) {
+  const wk = e.freq.startsWith("weekly");
+  return { title: e.title.trim(), people: e.people, allDay: e.allDay, date: e.date, endDate: e.endDate, start: e.allDay ? "" : e.start, end: e.allDay ? "" : e.end, location: e.location.trim(), notes: e.notes.trim(), except: [],
+    repeat: e.freq ? { freq: wk ? "weekly" : e.freq, every: e.freq === "weekly2" ? 2 : 1, days: wk ? [...e.days].sort() : [], until: e.until || null } : null };
+}
+const bare = ({ id, ...d }) => structuredClone(d);
+function saveScope(which) {
+  const { orig, occ, next, id, what } = D;
+  if (what === "delete") {
+    if (which === "one") store.patch("events", id, { except: [...(orig.except || []), occ] });
+    else if (which === "after" && occ > orig.date) store.patch("events", id, { "repeat.until": addDays(occ, -1) });
+    else store.del("events", id);
+    closeD(); return toast("Deleted", () => store.put("events", id, orig));
+  }
+  if (which === "one") {
+    store.patch("events", id, { except: [...(orig.except || []), occ] });
+    store.put("events", newId(), { ...next, repeat: null });
+  } else {
+    const by = diff(occ, next.date), date = addDays(orig.date, by), len = diff(next.date, next.endDate);
+    store.put("events", id, { ...bare(orig), ...next, date, endDate: addDays(date, len), except: (orig.except || []).map(x => addDays(x, by)) });
+  }
+  closeD(); toast("Saved");
+}
+let toastT;
+function toast(msg, undo) {
+  const t = $("#toast"); clearTimeout(toastT);
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? "<button>Undo</button>" : ""}`;
+  if (undo) t.querySelector("button").onclick = () => { undo(); hide(); };
+  const hide = () => { try { t.hidePopover(); } catch {} };
+  try { t.hidePopover(); } catch {} try { t.showPopover(); } catch {}
+  toastT = setTimeout(hide, undo ? 6000 : 3000);
+}
+
+/* ============ Import: turn single dates back into repeating events ============ */
+function buildImport(text) {
+  let d; try { d = JSON.parse(text.trim()); } catch { throw new Error("That doesn't look like a calendar export. Run the script again, then paste without typing anything else."); }
+  if (d?.app !== "family-calendar" || !Array.isArray(d.events)) throw new Error("That isn't a calendar export from the script.");
+  const okD = s => /^\d{4}-\d\d-\d\d$/.test(s), okT = s => /^\d\d:\d\d$/.test(s), groups = new Map();
+  for (const e of d.events) {
+    if (!okD(e.date) || !okD(e.endDate) || e.endDate < e.date || (!e.allDay && (!okT(e.start) || !okT(e.end)))) continue;
+    const k = [e.id, e.title, e.location, !!e.allDay, e.start, e.end, diff(e.date, e.endDate)].join("|");
+    groups.has(k) ? groups.get(k).push(e) : groups.set(k, [e]);
+  }
+  const out = [], windowEnd = okD(d.to) ? d.to : "9999-12-31";
+  const make = (e, repeat, except = []) => out.push({ id: newId(), title: String(e.title || "(No title)").slice(0, 120), date: e.date, endDate: e.endDate, allDay: !!e.allDay, start: e.allDay ? "" : e.start, end: e.allDay ? "" : e.end, people: [], repeat, except, location: String(e.location || "").slice(0, 120), notes: "", importKey: `${e.id}|${e.date}` });
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.date.localeCompare(b.date));
+    const dates = [...new Set(g.map(e => e.date))], first = dates[0], last = dates.at(-1), days = [...new Set(dates.map(dow))].sort();
+    let hit = null;
+    if (dates.length >= 3) for (const r of [{ freq: "weekly", every: 1, days }, { freq: "weekly", every: 2, days }, { freq: "monthly", every: 1, days: [] }, { freq: "daily", every: 1, days: [] }]) {
+      if (r.freq === "weekly" && days.length === 7) continue;
+      const t = { date: first, repeat: r }, want = new Set(dates), miss = []; let n = 0;
+      for (let s = first; s <= last; s = addDays(s, 1)) if (startsOn(t, s)) { want.has(s) ? n++ : miss.push(s); }
+      if (n !== dates.length || miss.length > Math.floor(dates.length / 4)) continue;
+      let nx = addDays(last, 1); for (let i = 0; i < 40 && !startsOn(t, nx); i++) nx = addDays(nx, 1);
+      hit = [{ ...r, until: nx <= windowEnd ? last : null }, miss]; break;
+    }
+    hit ? make(g[0], ...hit) : dates.forEach(x => make(g.find(e => e.date === x), null));
+  }
+  const have = new Set(S.events.map(e => e.importKey).filter(Boolean)), fresh = out.filter(e => !have.has(e.importKey));
+  return { fresh, skipped: out.length - fresh.length };
+}
+
+/* ============ Taps, typing, submitting ============ */
+const niceErr = e => ({ "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-credential": "That email and password don't match.", "auth/wrong-password": "That email and password don't match.", "auth/user-not-found": "That email and password don't match.", "auth/weak-password": "Use a longer password.", "auth/invalid-email": "Check the email address.", "auth/too-many-requests": "Too many tries. Wait a few minutes.", "auth/network-request-failed": "No internet connection.", "auth/operation-not-allowed": "Turn on Email/Password sign-in in Firebase first.", "auth/admin-restricted-operation": "New accounts are turned off in Firebase.", "permission-denied": "Firebase refused that. Check the database rules, or ask for a new invite." }[e.code] || e.message);
+const gErr = m => { const n = $("#gerr"); if (n) n.textContent = m; };
+const dErr = m => { if (!D) return toast(m); D.err = m; const n = $("#derr"); if (n) { n.textContent = m; n.hidden = !m; } };
+const find = (k, id) => S[k].find(x => x.id === id);
+const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} already has that color. Pick another.`); };
+
+const ACT = {
+  tab(v) { V.tab = v; render(); scrollTo(0, 0); },
+  view(v) { V.view = v; render(); },
+  step(v) { const n = +v; if (V.view === "month") { const d = utc(V.date.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); const s = iso(d); V.date = s.slice(0, 7) === today().slice(0, 7) ? today() : s; } else V.date = addDays(V.date, n * (V.view === "week" ? 7 : 1)); render(); },
+  goToday() { V.date = today(); render(); },
+  pick(v) { V.date = v; render(); }, openDay(v) { V.date = v; V.view = "day"; render(); },
+  filter(v) { V.hide.has(v) ? V.hide.delete(v) : V.hide.add(v); render(); },
+  newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "" } }); },
+  event(occ, id) { const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
+  evDel() { const { id, orig, occ } = D; if (orig.repeat) return openD({ kind: "scope", what: "delete", id, orig, occ }); store.del("events", id); closeD(); toast("Deleted", () => store.put("events", id, orig)); },
+  scope(v) { saveScope(v); },
+  dwho(v) { sync(); const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
+  dday(v) { sync(); const o = D.e || D.c, n = +v; o.days = o.days.includes(n) ? o.days.filter(x => x !== n) : [...o.days, n]; drawD(); },
+  cwho(v) { sync(); D.c.pid = v || null; drawD(); },
+  close() { closeD(); },
+  newChore() { openD({ kind: "chore", c: { title: "", pid: null, freq: "daily", days: [dow(today())], date: today() } }); },
+  chore(_, id) { const c = find("chores", id); if (c) openD({ kind: "chore", id, orig: structuredClone(c), c: { ...structuredClone(c), days: c.days?.length ? [...c.days] : [dow(today())] } }); },
+  choreDel() { const { id, orig } = D; store.del("chores", id); closeD(); toast("Deleted", () => store.put("chores", id, orig)); },
+  choreTick(day, id) { const c = find("chores", id); if (!c) return; const p = { ["done." + day]: c.done?.[day] ? DEL : true }, old = addDays(today(), -60); if (c.freq !== "once") for (const k in c.done) if (k < old) p["done." + k] = DEL; store.patch("chores", id, p); },
+  itemTick(_, id) { const i = find("items", id); if (i) store.patch("items", id, { done: !i.done }); },
+  itemDel(_, id) { const i = structuredClone(find("items", id)); store.del("items", id); toast("Deleted", () => store.put("items", id, i)); },
+  clear(_, id) { const gone = structuredClone(S.items.filter(i => i.listId === id && i.done)); store.del("items", gone.map(i => i.id)); toast(`Cleared ${gone.length}`, () => gone.forEach(i => store.put("items", i.id, i))); },
+  newList() { openD({ kind: "list", name: "" }); },
+  list(_, id) { openD({ kind: "list", id, name: find("lists", id).name }); },
+  listDel() { const id = D.id, l = structuredClone(find("lists", id)), it = structuredClone(S.items.filter(i => i.listId === id)); store.del("lists", id); if (it.length) store.del("items", it.map(i => i.id)); closeD(); toast("Deleted", () => { store.put("lists", id, l); it.forEach(i => store.put("items", i.id, i)); }); },
+  renameFam() { openD({ kind: "fam" }); },
+  newPerson() { openD({ kind: "person", name: "" }); },
+  person(_, id) { const p = S.family.people[id]; openD({ kind: "person", id, name: p.name, color: p.color }); },
+  color(v) { sync(); D.color = v; D.err = ""; drawD(); },
+  async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
+  async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
+  async personDel() { const id = D.id; if (!confirm(`Remove ${S.family.people[id].name}? Their events and chores stay, but won't belong to anyone.`)) return; await store.people(p => { if (p[id]?.uid) throw new Error("They've joined since you opened this, so they weren't removed."); delete p[id]; }); closeD(); toast("Removed"); },
+  import() { openD({ kind: "import" }); },
+  authMode(v) { V.auth = v; render(); },
+  async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Type your email first, then tap Reset my password."); await store.reset(m); gErr("If that email has an account, a reset link is on its way. Check spam too."); },
+  async signOut() { V.auth = null; await store.signOut(); }, retry() { store ? store.retry() : location.reload(); },
+  async claim() { await store.claim(); },
+};
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  const a = b.dataset.a, slow = ["invite", "claim", "reset"].includes(a);
+  try { if (slow) b.disabled = true; await ACT[a](b.dataset.v, b.dataset.id); }
+  catch (x) { console.error(x); D ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
+  finally { if (slow && b.isConnected) b.disabled = false; }
+});
+document.addEventListener("change", e => {
+  const c = e.target.dataset?.c; if (!c) return;
+  if (c === "wall") { local.set("fc-wall", e.target.checked ? "1" : null); awake(); return; }
+  const was = D.e && { date: D.e.date, start: D.e.start, end: D.e.end, endDate: D.e.endDate };
+  sync();
+  if (c === "evDate" && D.e.date && was.date) { const by = diff(was.date, D.e.date); if (D.e.endDate === was.endDate) D.e.endDate = addDays(was.endDate, by); if (D.e.days.length === 1) D.e.days = [dow(D.e.date)]; }
+  if (c === "evStart" && D.e.start) { const len = Math.max(15, diff(was.date, was.endDate) * 1440 + mins(was.end) - mins(was.start)), n = mins(D.e.start) + len; D.e.end = hm(n); D.e.endDate = addDays(D.e.date, Math.floor(n / 1440)); }
+  drawD();
+});
+document.addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target, k = f.dataset.f, btn = f.querySelector("button.btn, .icon:not([data-a])");
+  try {
+    if (btn) btn.disabled = true;
+    if (D) { sync(); dErr(""); }
+    if (k === "item") { const i = f.querySelector("input"), text = i.value.trim(); if (text) { i.value = ""; store.put("items", newId(), { listId: f.dataset.id, text: text.slice(0, 200), done: false, at: Date.now() }); } }
+    if (k === "event") {
+      const d = D.e;
+      if (!d.title.trim()) throw new Error("Give the event a title.");
+      if (d.endDate < d.date || (!d.allDay && d.endDate === d.date && d.end < d.start)) throw new Error("The end is before the start.");
+      if (d.freq.startsWith("weekly") && !d.days.length) throw new Error("Pick at least one day.");
+      if (d.freq && d.until && d.until < d.date) throw new Error("The last day is before the event starts.");
+      if (d.freq.startsWith("weekly") && !(D.orig?.repeat) && !d.days.includes(dow(d.date))) d.days.push(dow(d.date));
+      const next = fromDraft(d);
+      if (!D.id) { store.put("events", newId(), next); closeD(); toast("Event added"); }
+      else if (D.orig.repeat) openD({ kind: "scope", what: "edit", id: D.id, orig: D.orig, occ: D.occ, next });
+      else { store.put("events", D.id, { ...bare(D.orig), ...next }); closeD(); toast("Saved"); }
+    }
+    if (k === "chore") {
+      const c = D.c; if (!c.title.trim()) throw new Error("Give the chore a name."); if (c.freq === "weekly" && !c.days.length) throw new Error("Pick at least one day.");
+      const v = { title: c.title.trim(), pid: c.pid, freq: c.freq, days: c.freq === "weekly" ? [...c.days].sort() : [], date: c.date || today() };
+      D.id ? store.patch("chores", D.id, v) : store.put("chores", newId(), { ...v, done: {} }); closeD(); toast("Saved");
+    }
+    if (k === "list") { const n = D.name.trim(); if (!n) return; D.id ? store.patch("lists", D.id, { name: n }) : store.put("lists", newId(), { name: n, order: Date.now() }); closeD(); }
+    if (k === "fam") { await store.rename(D.name.trim() || S.family.name); closeD(); }
+    if (k === "person") {
+      const { id, color } = D, name = D.name.trim(); if (!name) throw new Error("Type a name.");
+      await store.people(p => { if (id) { if (!p[id]) throw new Error("That person was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now() }; });
+      closeD(); toast(id ? "Saved" : `${name} added`);
+    }
+    if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); }
+    if (k === "auth") { const m = $("#a-mail").value.trim(), p = $("#a-pass").value; gErr(""); await (f.dataset.v === "up" ? store.signUp(m, p) : store.signIn(m, p)); }
+    if (k === "create") { const names = [$("#c-me").value.trim(), $("#c-other").value.trim()].filter(Boolean); if (!$("#c-me").value.trim()) throw new Error("Type your name."); await store.create($("#c-fam").value.trim() || "Our family", names); }
+  } catch (x) { console.error(x); f.closest("dialog") ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
+  finally { if (btn?.isConnected) btn.disabled = false; }
+});
+
+/* ============ Wall display: stay awake, dim at night, return to Today ============ */
+let lock = null, touched = Date.now(), day = today(), minute = nowHM();
+async function awake() {
+  if (!wall()) { lock?.release().catch(() => {}); lock = null; return; }
+  if (document.visibilityState !== "visible" || (lock && !lock.released)) return;
+  try { lock = await navigator.wakeLock.request("screen"); } catch {}
+}
+function idle() {
+  const h = new Date().getHours(), quiet = Date.now() - touched, dim = wall() && (h >= 21 || h < 6) && quiet > 60000;
+  $("#dim").hidden = !dim; if (dim) $("#dim").textContent = t12(nowHM()).replace(/ .M/, "");
+  if (wall() && quiet > 180000 && !dlg.open && !document.activeElement?.value && V.tab !== "today" && S.mode === "app") { V.tab = "today"; V.date = today(); render(); }
+  const typing = document.activeElement?.matches?.("select,input[type=date],input[type=time]");
+  if (minute !== nowHM() && !typing) { minute = nowHM(); if (day !== today()) { if (V.date === day) V.date = today(); day = today(); } if (S.mode === "app") render(); }
+}
+addEventListener("pointerdown", () => { touched = Date.now(); awake(); }, true);
+$("#dim").addEventListener("click", e => { e.stopPropagation(); $("#dim").hidden = true; });
+document.addEventListener("visibilitychange", () => { awake(); if (!document.hidden) idle(); });
+setInterval(idle, 5000); awake();
+
+/* ============ Start ============ */
+(async () => {
+  const c = window.FAMILY_CONFIG;
+  if (!c || !c.projectId || !c.apiKey || /PASTE/.test(c.projectId + c.apiKey)) { store = demoStore(); return render(); }
+  render();
+  try { store = await firebaseStore({ projectId: c.projectId.trim(), apiKey: c.apiKey.trim() }); }
+  catch (e) { console.error(e); S.mode = "error"; S.error = "Couldn't load. Check your internet connection and the two values in config.js."; render(); }
+})();
+</script>
+</body>
+</html>
