@@ -1,5 +1,5 @@
 // Docket's background helper: shows reminders, and lets the app open without internet.
-const CACHE = "docket-v11", SHELL = ["./", "index.html", "config.js", "icon.png"];
+const CACHE = "docket-v12", SHELL = ["./", "index.html", "config.js", "icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("docket-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -16,7 +16,9 @@ self.addEventListener("fetch", e => {
 });
 self.addEventListener("push", e => {
   let n = {}; try { n = e.data.json(); } catch {}
-  e.waitUntil(self.registration.showNotification(n.title || "Docket", { body: n.body || "", icon: "icon.png", tag: n.tag, data: { date: n.date || "", week: n.week ? 1 : 0 } }));
+  // iPhone adds "from Docket" under every title, so the title itself never says Docket
+  if (n.tag === "test") { n.title = "Notifications Are On"; n.body = "You'll get alerts on this device."; }
+  e.waitUntil(self.registration.showNotification(n.title || "Reminder", { body: n.body || "", icon: "icon.png", tag: n.tag, data: { date: n.date || "", week: n.week ? 1 : 0 } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

@@ -248,7 +248,7 @@ async function handle(request, env) {
   if (path === "/test") {
     const d = await db.prepare("SELECT * FROM devices WHERE id = ? AND family = ?").bind(id, b.family).first();
     if (!d) return reply({ error: "This device isn't registered. Turn notifications off, then on again." }, 404);
-    const code = await send(db, await keys(db), d, { title: "Docket", body: "Notifications are working on this device.", tag: "test" });
+    const code = await send(db, await keys(db), d, { title: "Notifications Are On", body: "You'll get alerts on this device.", tag: "test" });
     return code < 300 ? reply({ ok: true }) : reply({ error: `The test couldn't be delivered. Turn notifications off, then on again.` }, 502);
   }
   if (path === "/schedule") {
