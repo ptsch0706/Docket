@@ -1030,7 +1030,16 @@ function setShared(on) {
   awake();
 }
 
+/* Show the loading screen for twice as long as loading takes: at least a second, adding no more than 1.5 */
+let bootAt = 0, bootEnd = 0;
+function booting() {
+  if (store?.demo) return false; const now = performance.now(); bootAt ||= now;
+  if (S.mode === "loading") return false;
+  if (!bootEnd) { const took = now - bootAt; bootEnd = now + Math.max(1000 - took, Math.min(took, 1500)); setTimeout(render, bootEnd - now + 5); }
+  return now < bootEnd;
+}
 function render() {
+  if (booting()) { if (!$(".gate")) $("#app").innerHTML = gate("loading"); return; }
   if (S.mode === "app" && V.jump) { V.tab = "calendar"; V.open = false; V.view = V.jumpWeek ? "week" : "day"; V.date = V.jump; V.jump = null; }
   const f = document.activeElement, keep = f && f.id && $("#app").contains(f) && "value" in f ? { id: f.id, v: f.value, s: f.selectionStart, form: f.form } : null;
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
@@ -1039,7 +1048,7 @@ function render() {
   if (S.mode === "app") { loadWx(); loadCals(); if (D?.live && !(dlg.contains(document.activeElement) && document.activeElement.matches("input,select"))) drawD(); tickTimers(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const VERSION = "3.2";
+const VERSION = "3.2.1";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1239,8 +1248,8 @@ function vFamily() {
 
 /* Before the app opens: sign in, create, claim */
 const input = (attrs, ph) => `<div class="f"><input ${attrs} placeholder="${ph}" aria-label="${ph}"></div>`;
-function gate() {
-  const m = S.mode, wrap = (title, text, rest = "") => `<div class="gate"><img class="logo" src="icon.png" alt=""><h1>${title}</h1><p>${text}</p>${rest}</div>`;
+function gate(m = S.mode) {
+  const wrap = (title, text, rest = "") => `<div class="gate"><img class="logo" src="icon.png" alt=""><h1>${title}</h1><p>${text}</p>${rest}</div>`;
   const out = l => `<button type="button" class="text" data-a="signOut">${l}</button>`, gerr = '<p class="err" id="gerr" role="alert"></p>';
   if (m === "loading") return wrap("Docket", "Loading...");
   if (m === "error") return wrap("Unable to Load", esc(S.error), `<div class="acts"><button class="btn wide" data-a="retry">Try Again</button>${S.user ? out("Sign Out") : ""}</div>`);
