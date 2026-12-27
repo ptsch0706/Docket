@@ -149,7 +149,7 @@ async function read(link, max, accept) {
   try {
     let url = publicLink(link);
     for (let i = 0; ; i++) {
-      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/0.3; +" + APP + ")" } });
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/0.4; +" + APP + ")" } });
       const to = res.status >= 300 && res.status < 400 && res.headers.get("Location"); if (!to) break;
       if (i >= 5) throw new Refused("That website couldn't be opened."); url = publicLink(new URL(to, url).href);
     }
@@ -239,6 +239,11 @@ async function handle(request, env) {
     const { n } = await db.prepare("SELECT COUNT(*) AS n FROM widgets WHERE family = ?").bind(b.family).first();
     if (!n) await db.prepare("DELETE FROM kv WHERE k = ?").bind("board:" + b.family).run();
     return reply({ left: n });
+  }
+  if (path === "/forget") { // someone left the family: stop their alerts and widgets
+    const gone = short(b.uid, 128); if (!gone) return reply({ error: "Bad request" }, 400);
+    await db.batch(["devices", "widgets"].map(t => db.prepare(`DELETE FROM ${t} WHERE family = ? AND uid = ?`).bind(b.family, gone)));
+    return reply({ ok: true });
   }
   if (path === "/test") {
     const d = await db.prepare("SELECT * FROM devices WHERE id = ? AND family = ?").bind(id, b.family).first();
