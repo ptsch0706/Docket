@@ -316,6 +316,13 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
   .num{font-size:140px}.dayhead h1{font-size:36px}.clock{font-size:38px;margin-top:9px}
   .sheet .ev{padding:13px 18px;font-size:19px}.sheet .ev .sub{font-size:16px}
 }
+/* Older iPads (before iPadOS 17 and 16.2): the same pop-up messages and shading, done without newer Safari features */
+@supports not selector(:popover-open){#toast{display:none;z-index:75}#toast.on{display:flex;animation:pop .26s cubic-bezier(.2,.85,.25,1)}}
+@supports not (background:color-mix(in srgb,red 10%,blue)){
+  .ev.past,.tile[aria-checked=true]{background:var(--paper);position:relative;z-index:0}
+  .ev.past::before,.tile[aria-checked=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--c,var(--every));opacity:.15}
+  .tile[aria-checked=true]::before{border-radius:17px;background:var(--c,var(--tint));opacity:.12}
+}
 @media(prefers-reduced-motion:reduce){*,::backdrop{transition:none!important;animation:none!important}.days1>*,.now .halo{animation:none;opacity:1}}
 </style>
 </head>
@@ -1297,7 +1304,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.5";
+const VERSION = "0.5.6";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1780,8 +1787,8 @@ function toast(msg, undo) {
   const t = $("#toast"); clearTimeout(toastT);
   t.innerHTML = `<span>${esc(msg)}</span>${undo ? "<button>Undo</button>" : ""}`;
   if (undo) t.querySelector("button").onclick = () => { undo(); hide(); };
-  const hide = () => { try { t.hidePopover(); } catch {} };
-  try { t.hidePopover(); } catch {} try { t.showPopover(); } catch {}
+  const hide = () => { t.classList.remove("on"); try { t.hidePopover(); } catch {} };
+  hide(); void t.offsetWidth; t.classList.add("on"); try { t.showPopover(); } catch {} // "on" is for older iPads, which have no popovers
   toastT = setTimeout(hide, undo ? 6000 : 3000);
 }
 
