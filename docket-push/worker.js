@@ -149,7 +149,7 @@ async function read(link, max, accept) {
   try {
     let url = publicLink(link);
     for (let i = 0; ; i++) {
-      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/3.2; +" + APP + ")" } });
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/0.3; +" + APP + ")" } });
       const to = res.status >= 300 && res.status < 400 && res.headers.get("Location"); if (!to) break;
       if (i >= 5) throw new Refused("That website couldn't be opened."); url = publicLink(new URL(to, url).href);
     }
