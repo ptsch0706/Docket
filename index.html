@@ -25,7 +25,7 @@ setTheme(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change"
    large titles, grouped rows, sheets with Cancel and Save, and footnotes under settings. */
 :root{
   --bg:#edf1f0; --fill:#e0e7e5; --paper:#fff; --ink:#17312e; --soft:#5a6d6a; --line:#dbe3e1; --tint:#17695f; --danger:#c4281d;
-  --on:#fff; --every:#17312e; --chrome:#17312e; --lift:#fff; --nav:rgba(255,255,255,.9); --edge:#c6d0ce; --focus:#f8faf9; --off:#d3dcda; --faint:#a5b2af; --quiet:#6d7e7b; --rain:#2c78b5; --mark:#8fa09d; color-scheme:light;
+  --on:#fff; --every:#17312e; --chrome:#17312e; --lift:#fff; --nav:rgba(255,255,255,.9); --edge:#c6d0ce; --focus:#f8faf9; --off:#d3dcda; --faint:#a5b2af; --quiet:#62736f; --rain:#2c78b5; --mark:#8fa09d; color-scheme:light;
   --round:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
   --body:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
   --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
@@ -99,7 +99,7 @@ nav svg{width:25px;height:25px}
 .tick[aria-checked=true] i{background:var(--c,var(--tint));border-color:var(--c,var(--tint))}.tick[aria-checked=true] svg{opacity:1}
 .plus{width:52px;height:50px;display:grid;place-items:center;color:var(--tint);flex:none}.plus svg{width:22px;height:22px}
 .row .x{width:46px;height:50px;color:var(--faint);display:grid;place-items:center;flex:none}.row .x svg{width:16px;height:16px}
-.cols{display:grid;gap:26px}.cols .g{margin:0}
+.cols{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}.cols .g{margin:0}
 .stack{max-width:600px}
 
 /* People */
@@ -123,7 +123,7 @@ nav svg{width:25px;height:25px}
 .agenda{display:grid;gap:8px;align-content:start}
 
 /* Today */
-.board{display:grid;gap:26px}
+.board{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
 .sheet{background:var(--paper);border-radius:20px;padding:18px}
 .num{font:700 92px/.86 var(--round);letter-spacing:-.05em}
 .dayhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
@@ -354,7 +354,7 @@ function startsOn(ev, s) {
     return (r.days?.length ? r.days : [dow(ev.date)]).includes(dow(s)) && (diff(wk(ev.date), wk(s)) / 7) % n === 0;
   }
   if (r.freq === "monthly") return a.getUTCDate() === b.getUTCDate();
-  if (r.freq === "yearly") return s.slice(5) === ev.date.slice(5);
+  if (r.freq === "yearly") { const day = ev.date.slice(5); return s.slice(5) === day || (day === "02-29" && s.slice(5) === "02-28" && addDays(s, 1).slice(5) === "03-01"); } // Feb 29 falls on Feb 28 in other years
   return false;
 }
 /* Everything on one day, in order. Each result knows which occurrence it is. */
@@ -442,6 +442,9 @@ function demoStore() {
   };
 }
 
+/* Some changes need the server. Say so plainly instead of waiting forever. */
+const NOWEB = "No internet connection. Try again when you're online.";
+const needWeb = () => { if (navigator.onLine === false) throw new Error(NOWEB); };
 async function firebaseStore(cfg) {
   const base = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
   const [A, U, F] = await Promise.all(["app", "auth", "firestore"].map(n => import(base + n + ".js")));
@@ -494,13 +497,14 @@ async function firebaseStore(cfg) {
     async signOut() { if (fid && local.get("fc-dev")) await Promise.race([pushOff().catch(console.error), new Promise(r => setTimeout(r, 4000))]); await U.signOut(auth); },
     token: () => auth.currentUser.getIdToken(),
     merge(k, id, d) { F.setDoc(ref("families", fid, k, id), deep(d), { merge: true }).catch(fail); },
-    async addPhoto(id, meta, data) { const b = F.writeBatch(db); b.set(ref("families", fid, "photos", id), meta); b.set(ref("families", fid, "photoData", id), { data }); await b.commit(); },
+    async addPhoto(id, meta, data) { needWeb(); const b = F.writeBatch(db); b.set(ref("families", fid, "photos", id), meta); b.set(ref("families", fid, "photoData", id), { data }); await b.commit(); },
     async photo(id) { const p = ref("families", fid, "photoData", id); let d; try { d = await F.getDocFromCache(p); } catch {} if (!d?.exists()) d = await F.getDoc(p); return d.data()?.data; },
-    async delPhoto(id) { const b = F.writeBatch(db); b.delete(ref("families", fid, "photos", id)); b.delete(ref("families", fid, "photoData", id)); await b.commit(); },
+    async delPhoto(id) { needWeb(); const b = F.writeBatch(db); b.delete(ref("families", fid, "photos", id)); b.delete(ref("families", fid, "photoData", id)); await b.commit(); },
     /* Keep a star history short: roll the oldest entries into one number */
     fold: pid => F.runTransaction(db, async tx => { const p = ref("families", fid, "wallets", pid), w = (await tx.get(p)).data(); if (!w) return; const { id: _, ...n } = foldWallet(w); tx.set(p, n); }),
     retry: go,
     async create(name, names) {
+      needWeb();
       const id = newId(20), people = {}, uid = S.user.uid; let mine;
       names.forEach((n, i) => { const pid = newId(8); if (!i) mine = pid; people[pid] = { name: n, color: randomColor(people), uid: i ? null : uid, order: i }; });
       const b = F.writeBatch(db);
@@ -514,11 +518,13 @@ async function firebaseStore(cfg) {
       open(id);
     },
     async invite(pid) {
+      needWeb();
       const code = newId(24);
       await F.setDoc(ref("invites", code), { family: fid, person: pid, name: S.family.people[pid].name, expires: F.Timestamp.fromMillis(Date.now() + 7 * 864e5) });
       return location.href.split("#")[0] + "#join=" + code;
     },
     async claim() {
+      needWeb();
       const { code, family, person } = S.invite, uid = S.user.uid, b = F.writeBatch(db);
       b.update(ref("families", family), { ["members." + uid]: person, [`people.${person}.uid`]: uid, claimCode: code });
       b.set(ref("users", uid), { family });
@@ -526,12 +532,14 @@ async function firebaseStore(cfg) {
       await b.commit();
       setJoin(null); open(family);
     },
-    people: fn => F.runTransaction(db, async tx => {
+    people: async fn => needWeb() || F.runTransaction(db, async tx => {
       const people = structuredClone((await tx.get(famRef())).data().people);
       fn(people); tx.update(famRef(), { people });
     }),
-    rename: name => F.updateDoc(famRef(), { name }), fam: d => F.updateDoc(famRef(), d),
+    /* These save on the device right away and reach the server when there's a connection */
+    async rename(name) { F.updateDoc(famRef(), { name }).catch(fail); }, async fam(d) { F.updateDoc(famRef(), d).catch(fail); },
     async snapshot() {
+      needWeb();
       const all = { family: { ...(await F.getDocFromServer(famRef())).data() } };
       for (const k of BACKED) all[k] = (await F.getDocsFromServer(F.collection(db, "families", fid, k))).docs.map(d => ({ ...d.data(), id: d.id }));
       return packBackup(all);
@@ -544,6 +552,7 @@ async function firebaseStore(cfg) {
       w.update(famRef(), { backupAt: b.at }); await w.commit();
     },
     async backups() {
+      needWeb();
       const by = {}; (await F.getDocsFromServer(F.collection(db, "families", fid, "backups"))).docs.forEach(d => { const x = d.data(); (by[x.date] ??= { date: x.date, at: x.at, n: x.n, p: [] }).p[x.i] = x.data; });
       return Object.values(by).filter(x => x.p.filter(Boolean).length >= x.n).map(({ p, n, ...x }) => ({ ...x, n, data: p.slice(0, n).join("") })).sort((a, b) => b.date.localeCompare(a.date));
     },
@@ -557,7 +566,7 @@ async function firebaseStore(cfg) {
     put(k, id, d) { const { id: _, ...rest } = d; F.setDoc(ref("families", fid, k, id), rest).catch(fail); },
     patch(k, id, d) { F.updateDoc(ref("families", fid, k, id), conv(d)).catch(fail); },
     del(k, ids) { const b = F.writeBatch(db); [].concat(ids).slice(0, 450).forEach(i => b.delete(ref("families", fid, k, i))); b.commit().catch(fail); },
-    async putMany(k, docs) { for (let i = 0; i < docs.length; i += 400) { const b = F.writeBatch(db); docs.slice(i, i + 400).forEach(({ id, ...d }) => b.set(ref("families", fid, k, id), d)); await b.commit(); } },
+    async putMany(k, docs) { needWeb(); for (let i = 0; i < docs.length; i += 400) { const b = F.writeBatch(db); docs.slice(i, i + 400).forEach(({ id, ...d }) => b.set(ref("families", fid, k, id), d)); await b.commit(); } },
   };
 }
 /* The invite code survives signing up, then is cleared */
@@ -1062,7 +1071,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.3.2";
+const VERSION = "0.3.3";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1164,7 +1173,7 @@ function rewardsTab() {
 const lists = () => [...S.lists].sort((a, b) => a.order - b.order);
 function listGroup(l, max) {
   const all = S.items.filter(i => i.listId === l.id).sort((a, b) => a.done - b.done || a.at - b.at), items = max ? all.filter(i => !i.done).slice(0, max) : all, checked = all.filter(i => i.done).length, hidden = max ? all.length - checked - items.length : 0;
-  return group(`<form class="row lead" data-f="item" data-id="${l.id}"><button class="plus" aria-label="Add Item">${ico("plus")}</button><div class="f" style="flex:1;padding:0 16px 0 0"><input id="add-${l.id}" aria-label="Add to ${esc(l.name)}" placeholder="Add Item" autocomplete="off" enterkeyhint="done"></div></form>
+  return group(`<form class="row lead" data-f="item" data-id="${l.id}"><button class="plus" aria-label="Add Item">${ico("plus")}</button><div class="f" style="flex:1;min-width:0;padding:0 16px 0 0"><input id="add-${l.id}" aria-label="Add to ${esc(l.name)}" placeholder="Add Item" autocomplete="off" enterkeyhint="done"></div></form>
   ${items.map(i => `<div class="row lead ${i.done ? "done" : ""}">${tick(i.done, "itemTick", i.id, i.text)}<span class="txt">${esc(i.text)}</span>${max ? "" : `<button class="x" data-a="itemDel" data-id="${i.id}" aria-label="Delete ${esc(i.text)}">${ico("x")}</button>`}</div>`).join("")}
   ${hidden ? `<button class="row act" data-a="tab" data-v="lists">Show ${hidden} More</button>` : ""}${!max && checked ? actRow("clear", "Clear Completed", "", l.id) : ""}`,
   { title: esc(l.name), side: max ? "" : `<button class="round" data-a="list" data-id="${l.id}" aria-label="Edit ${esc(l.name)}">${ico("more")}</button>` });
@@ -1247,7 +1256,7 @@ function vFamily() {
   ${group(persons().map(p => `<button class="row person" style="width:100%" data-a="person" data-id="${p.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span><span class="end">${status(p)}${chev}</span></button>`).join("") + actRow("newPerson", "Add Member"), { title: "Members" })}
   ${group(`<button class="row" style="width:100%" data-a="renameFam"><span class="txt" style="flex:none">Family Name</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${esc(S.family.name)}${chev}</span></button>`)}
   ${pushBox()}
-  ${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { title: "This iPad", foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings with a passcode." }) : ""}
+  ${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { title: "This iPad", foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings, chores, routines, and rewards with a passcode." }) : ""}
   ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
   ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}
   ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<button type="button" class="row act" data-a="addPhotos" ${V.adding ? "disabled" : ""}>${V.adding || "Add Photos"}</button>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
@@ -1413,7 +1422,7 @@ const DLG = {
   },
   reward() { return `<form data-f="reward">${bar(D.id ? "Edit Reward" : "New Reward", D.id ? "Save" : "Add")}<div class="body">${err()}${group(input(`name="title" required maxlength="80" value="${esc(D.title)}" autocomplete="off"`, "Title") + field("Stars Required", `<input name="cost" type="number" inputmode="numeric" required min="1" max="999" value="${esc(D.cost)}">`))}${del("rewardDel", "Delete Reward")}</div></form>`; },
   redeem() { return `<div>${bar("Redeem Reward")}<div class="body"><p class="lead-in">${esc(D.r.title)} costs ${D.r.cost} star${D.r.cost === 1 ? "" : "s"}.</p>${group(persons().map(p => { const b = balance(p.id), ok = b >= D.r.cost; return `<button class="row" style="width:100%${ok ? "" : ";opacity:.5"}" data-a="spend" data-v="${p.id}" ${ok ? "" : "disabled"}><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}<span>${esc(p.name)}${ok ? "" : `<span class="sub">${D.r.cost - b} more needed</span>`}</span></span><span class="end">${stars(b)}</span></button>`; }).join(""), { title: "Redeem For" })}</div></div>`; },
-  setpin() { return `<form data-f="setpin">${bar("Set Passcode", "Turn On")}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "4-Digit Passcode") + input('class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "Verify Passcode"), { foot: "This passcode protects the Family settings on this iPad." })}</div></form>`; },
+  setpin() { return `<form data-f="setpin">${bar("Set Passcode", "Turn On")}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "4-Digit Passcode") + input('class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "Verify Passcode"), { foot: "This passcode protects Family settings, and changes to chores, routines, and rewards, on this iPad." })}</div></form>`; },
   pin() { return `<form data-f="pin">${bar("Enter Passcode", "Unlock", false)}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off" autofocus', "4-Digit Passcode"))}${store.demo ? "" : group(actRow("forgot", "Forgot Passcode?"))}</div></form>`; },
   forgot() { return `<form data-f="forgot">${bar("Reset Passcode", "Continue")}<div class="body">${err()}${group(input('name="password" type="password" required autocomplete="current-password"', "Password"), { foot: `Enter the password for ${esc(S.user.email)}. This turns off Shared iPad. You can turn it on again with a new passcode.` })}</div></form>`; },
   import() { return `<form data-f="import">${bar("Import Events", "Import")}<div class="body">${err()}${group('<div class="f"><textarea name="data" rows="6" required placeholder="Paste Events" aria-label="Paste Events"></textarea></div>', { foot: "Run the Calendar Export script in Scriptable, then paste here. Events are added for everyone, and you can change that for each event. Importing again won't create duplicates." })}</div></form>`; },
@@ -1521,7 +1530,7 @@ async function addPhotos(files) {
 }
 
 /* ============ Taps, typing, submitting ============ */
-const niceErr = e => ({ "auth/email-already-in-use": "An account already exists for this email. Sign in instead.", "auth/invalid-credential": "The email or password is incorrect.", "auth/wrong-password": "The email or password is incorrect.", "auth/user-not-found": "The email or password is incorrect.", "auth/weak-password": "Enter a longer password.", "auth/invalid-email": "Enter a valid email address.", "auth/too-many-requests": "Too many attempts. Try again in a few minutes.", "auth/network-request-failed": "No internet connection.", "auth/operation-not-allowed": "Email sign-in isn't turned on for this app.", "auth/admin-restricted-operation": "New accounts aren't being accepted.", "permission-denied": "You don't have permission to do that. If you were invited, ask for a new invitation." }[e.code] || e.message);
+const niceErr = e => /client is offline|network error|failed to fetch|load failed/i.test(e.message || "") ? NOWEB : ({ unavailable: NOWEB, "deadline-exceeded": NOWEB, "auth/email-already-in-use": "An account already exists for this email. Sign in instead.", "auth/invalid-credential": "The email or password is incorrect.", "auth/wrong-password": "The email or password is incorrect.", "auth/user-not-found": "The email or password is incorrect.", "auth/weak-password": "Enter a longer password.", "auth/invalid-email": "Enter a valid email address.", "auth/too-many-requests": "Too many attempts. Try again in a few minutes.", "auth/network-request-failed": NOWEB, "auth/operation-not-allowed": "Email sign-in isn't turned on for this app.", "auth/admin-restricted-operation": "New accounts aren't being accepted.", "permission-denied": "You don't have permission to do that. If you were invited, ask for a new invitation." }[e.code] || e.message);
 const gErr = m => { const n = $("#gerr"); if (n) n.textContent = m; };
 const dErr = m => { if (!D) return toast(m); D.err = m; const n = $("#derr"); if (n) { n.textContent = m; if (m) n.scrollIntoView({ block: "center" }); } };
 const find = (k, id) => S[k].find(x => x.id === id);
@@ -1630,13 +1639,20 @@ const ACT = {
   color(v) { sync(); D.color = v; D.err = ""; drawD(); },
   async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
   async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
-  personDel() { const id = D.id, name = S.family.people[id].name; confirmD("Remove Member", `${esc(name)} will be removed from your family. Their events and chores will stay, but won't be assigned to anyone.`, "Remove Member", async () => { await store.people(p => { if (p[id]?.uid) throw new Error("This member has already joined, so they weren't removed."); delete p[id]; }); toast("Member removed"); }); },
+  personDel() {
+    const id = D.id, name = S.family.people[id].name, mine = S.routines.filter(r => r.pid === id).map(r => r.id);
+    confirmD("Remove Member", `${esc(name)} will be removed from your family${mine.length ? ", and their routines will be deleted" : ""}. Their events and chores will stay, but won't be assigned to anyone.`, "Remove Member", async () => { await store.people(p => { if (p[id]?.uid) throw new Error("This member has already joined, so they weren't removed."); delete p[id]; }); if (mine.length) store.del("routines", mine); toast("Member removed"); });
+  },
   import() { openD({ kind: "import" }); },
   authMode(v) { V.auth = v; render(); },
   async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Enter your email, then tap Forgot Password."); await store.reset(m); gErr("If an account exists for that email, a reset link is on its way."); },
   async signOut() { V.auth = null; await store.signOut(); local.set("fc-shared", null); local.set("fc-pin", null); local.set("fc-widget", null); V.open = false; }, retry() { store ? store.retry() : location.reload(); },
   async claim() { await store.claim(); },
 };
+/* On a locked shared iPad anyone can check things off, but changing chores, routines, and rewards needs the passcode */
+for (const n of ["newChore", "chore", "newRoutine", "editRoutine", "newReward", "reward"]) {
+  const go = ACT[n]; ACT[n] = (v, id) => locked() ? openD({ kind: "pin", then: () => go(v, id) }) : go(v, id);
+}
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, slow = ["backNow", "restore", "setPlace", "invite", "claim", "reset", "pushOn", "pushOff", "pushTest", "getRecipe", "widgetCopy"].includes(a);
@@ -1723,7 +1739,7 @@ document.addEventListener("submit", async e => {
     if (k === "setpin") { const { pin, pin2 } = D; if (!/^\d{4}$/.test(pin)) throw new Error("Enter a 4-digit passcode."); if (pin !== pin2) throw new Error("The passcodes don't match."); local.set("fc-pin", await pinHash(pin, newId(8))); setShared(true); closeD(); ACT.tab("today"); toast("Shared iPad turned on"); }
     if (k === "pin") {
       const left = Math.ceil((pinWait - Date.now()) / 1000); if (left > 0) throw new Error(`Too many attempts. Try again in ${left} seconds.`);
-      if (await pinOk(D.pin)) { pinMisses = 0; V.open = true; closeD(); render(); }
+      if (await pinOk(D.pin)) { pinMisses = 0; const then = D.then; closeD(); if (then) then(); else { V.open = true; render(); } }
       else { if (++pinMisses >= 5) { pinMisses = 0; pinWait = Date.now() + 60000; } f.pin.value = ""; throw new Error("Incorrect passcode."); }
     }
     if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad turned off"); }
