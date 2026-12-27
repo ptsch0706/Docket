@@ -369,9 +369,13 @@ async function firebaseStore(cfg) {
   function open(id) {
     stop(); fid = id; S.mode = "loading"; render();
     const lost = e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); };
-    stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render();
+    stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); planAlerts(); findPush();
       if (!S.family.tz && S.family.members?.[S.user?.uid] && !zoned) { zoned = true; F.updateDoc(famRef(), { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York" }).catch(console.error); } }, lost));
-    for (const k of KINDS) stops.push(F.onSnapshot(F.collection(db, "families", id, k), q => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); }, lost));
+    const take = (k, q) => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); };
+    for (const k of KINDS) if (k !== "events") stops.push(F.onSnapshot(F.collection(db, "families", id, k), q => take(k, q), lost));
+    /* For events, also learn when the list is confirmed by the server, so alerts are never planned from an old copy */
+    let first = true;
+    stops.push(F.onSnapshot(F.collection(db, "families", id, "events"), { includeMetadataChanges: true }, q => { S.live = !q.metadata.fromCache; if (first || q.docChanges().length) { first = false; take("events", q); } planAlerts(); }, lost));
   }
   async function route() {
     const code = joinCode();
@@ -387,7 +391,7 @@ async function firebaseStore(cfg) {
   const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); });
 
   U.onAuthStateChanged(auth, u => {
-    stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; KINDS.forEach(k => S[k] = []);
+    stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; S.live = false; S.sent = null; pushChecked = false; KINDS.forEach(k => S[k] = []);
     if (!u) { S.mode = "signin"; return render(); }
     S.mode = "loading"; render(); go();
   });
@@ -395,9 +399,9 @@ async function firebaseStore(cfg) {
     signUp: (e, p) => U.createUserWithEmailAndPassword(auth, e, p),
     signIn: (e, p) => U.signInWithEmailAndPassword(auth, e, p),
     reset: e => U.sendPasswordResetEmail(auth, e),
-    async signOut() { if (fid && local.get("fc-dev")) await Promise.race([pushOff(), new Promise(r => setTimeout(r, 3000))]).catch(console.error); await U.signOut(auth); },
+    async signOut() { if (fid && local.get("fc-dev")) await Promise.race([pushOff().catch(console.error), new Promise(r => setTimeout(r, 4000))]); await U.signOut(auth); },
+    token: () => auth.currentUser.getIdToken(),
     merge(k, id, d) { F.setDoc(ref("families", fid, k, id), deep(d), { merge: true }).catch(fail); },
-    save: (k, id, d) => F.setDoc(ref("families", fid, k, id), d, { merge: true }), drop: (k, id) => F.deleteDoc(ref("families", fid, k, id)),
     async addPhoto(id, meta, data) { const b = F.writeBatch(db); b.set(ref("families", fid, "photos", id), meta); b.set(ref("families", fid, "photoData", id), { data }); await b.commit(); },
     async photo(id) { const p = ref("families", fid, "photoData", id); let d; try { d = await F.getDocFromCache(p); } catch {} if (!d?.exists()) d = await F.getDoc(p); return d.data()?.data; },
     async delPhoto(id) { const b = F.writeBatch(db); b.delete(ref("families", fid, "photos", id)); b.delete(ref("families", fid, "photoData", id)); await b.commit(); },
@@ -477,31 +481,85 @@ function shop(meals) {
   toast(n ? `Added ${n} item${n === 1 ? "" : "s"} to ${l.name}` : `Everything is already on ${l.name}`);
 }
 
-/* ============ Reminders on this device ============ */
+/* ============ Reminders ============
+   Alerts are sent by a small Cloudflare Worker (docket-push), like Crumb's.
+   Whoever has Docket open keeps the family's upcoming alerts up to date there. */
+const PUSH_URL = "https://docket-push.phil-crumb.workers.dev", AHEAD = 60;
 const REMIND = { timed: [["", "No reminder"], ["0", "When it starts"], ["10", "10 minutes before"], ["30", "30 minutes before"], ["60", "1 hour before"], ["120", "2 hours before"], ["1440", "1 day before"]], day: [["", "No reminder"], ["-480", "That day at 8 AM"], ["360", "The day before at 6 PM"]] };
 const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const pushIsOn = () => canPush() && Notification.permission === "granted" && !!local.get("fc-dev");
+
+/* Family clock time to an exact moment, including daylight saving */
+const zones = {};
+function wallTime(ms, tz) {
+  const f = zones[tz] ||= new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const o = Object.fromEntries(f.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return { date: `${o.year}-${o.month}-${o.day}`, time: `${o.hour}:${o.minute}` };
+}
+function toMoment(date, time, tz) {
+  const want = utc(date).getTime() + mins(time) * 60000; let guess = want;
+  for (let i = 0; i < 3; i++) { const w = wallTime(guess, tz), off = want - (utc(w.date).getTime() + mins(w.time) * 60000); if (!off) break; guess += off; }
+  return guess;
+}
+function buildAlerts(events, family, now) {
+  const tz = family.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, from = addDays(wallTime(now, tz).date, -1), out = [], people = family.people || {};
+  for (const ev of events) {
+    if (typeof ev.remind !== "number") continue;
+    const named = (ev.people || []).filter(id => people[id]), who = named.length ? named.map(id => people[id].uid).filter(Boolean) : null;
+    for (let i = 0; i <= AHEAD + 2; i++) {
+      const start = addDays(from, i); if (!startsOn(ev, start)) continue;
+      const at = toMoment(start, ev.allDay ? "00:00" : ev.start || "00:00", tz) - ev.remind * 60000; if (at <= now) continue;
+      const n = diff(wallTime(at, tz).date, start), day = n === 0 ? "Today" : n === 1 ? "Tomorrow" : fmt(start, { weekday: "long", month: "short", day: "numeric" });
+      out.push({ id: `${ev.id}_${start}`, at, title: ev.title, body: day + (ev.allDay ? "" : ` at ${t12(ev.start)}`) + (ev.location ? `, ${ev.location}` : ""), date: start, who });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)).slice(0, 400);
+}
+async function pushApi(path, body) {
+  const text = JSON.stringify({ family: S.family.id, ...body });
+  let res; try { res = await fetch(PUSH_URL + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await store.token() }, body: text, keepalive: text.length < 60000 }); }
+  catch { throw new Error("Couldn't reach the alert service. Check your internet connection."); }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The alert service had a problem.");
+}
+/* Send the family's upcoming alerts, shortly after anything changes */
+let planT = 0, planning = false, keyAt = 0;
+function planAlerts() { if (store?.demo || !S.live || !S.pushKey) return; clearTimeout(planT); planT = setTimeout(sendAlerts, 1500); }
+async function sendAlerts() {
+  clearTimeout(planT); planT = 0;
+  if (planning || !S.live || !S.pushKey || S.mode !== "app") return;
+  const alerts = buildAlerts(S.events, S.family, Date.now()), key = JSON.stringify([S.family.id, alerts]);
+  if (S.sent?.key === key && Date.now() - S.sent.at < 6 * 3600000) return;
+  planning = true;
+  try { await pushApi("/schedule", { alerts }); S.sent = { key, at: Date.now() }; } catch (e) { console.error(e); planT = setTimeout(sendAlerts, 60000); }
+  finally { planning = false; }
+}
+/* Find out whether the alert service is set up */
+async function findPush() {
+  if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < 10000) return; keyAt = Date.now();
+  try { const r = await fetch(PUSH_URL + "/key"); S.pushKey = r.ok ? (await r.json()).key || null : null; } catch { S.pushKey = null; }
+  if (S.pushKey) planAlerts(); if (V.tab === "family" && !dlg.open) render();
+}
+const register = sub => pushApi("/device", { device: local.get("fc-dev"), sub: sub.toJSON(), shared: shared() });
 async function pushOn() {
   if (await Notification.requestPermission() !== "granted") throw new Error("Notifications weren't allowed. You can change that in the Settings app, under Notifications.");
-  const reg = await navigator.serviceWorker.ready, raw = atob(S.family.pushKey.replace(/-/g, "+").replace(/_/g, "/")), key = Uint8Array.from(raw, c => c.charCodeAt(0));
+  const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(S.pushKey.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
   let sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe();
   sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  const id = local.get("fc-dev") || newId();
-  await store.save("devices", id, { uid: S.user.uid, sub: sub.toJSON(), at: Date.now(), shared: shared() });
-  local.set("fc-dev", id); local.set("fc-end", sub.endpoint);
+  const had = local.get("fc-dev"); if (!had) local.set("fc-dev", newId());
+  try { await register(sub); } catch (e) { local.set("fc-dev", null); throw e; }
 }
 async function pushOff() {
-  const id = local.get("fc-dev"); local.set("fc-dev", null); local.set("fc-end", null);
-  if (id) await store.drop("devices", id);
+  const id = local.get("fc-dev"); local.set("fc-dev", null);
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); await sub?.unsubscribe();
+  if (id) await pushApi("/device/off", { device: id });
 }
-/* iOS sometimes replaces a phone's notification address, so check when the app opens */
+/* iOS sometimes replaces a phone's notification address, so check in when the app opens */
 let pushChecked = false;
 async function pushCheck() {
-  if (pushChecked || store.demo || S.mode !== "app" || !pushIsOn()) return; pushChecked = true;
+  findPush();
+  if (pushChecked || store?.demo || S.mode !== "app" || !S.pushKey || !pushIsOn()) return; pushChecked = true;
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-  if (!sub) local.set("fc-dev", null);
-  else if (sub.endpoint !== local.get("fc-end")) { await store.save("devices", local.get("fc-dev"), { uid: S.user.uid, sub: sub.toJSON(), at: Date.now() }); local.set("fc-end", sub.endpoint); }
+  if (sub) await register(sub); else { local.set("fc-dev", null); render(); }
 }
 
 /* ============ Photos ============ */
@@ -546,7 +604,7 @@ const pinOk = async pin => { const h = local.get("fc-pin") || ""; return h === a
 let pinMisses = 0, pinWait = 0;
 function setShared(on) {
   local.set("fc-shared", on ? "1" : null); if (!on) local.set("fc-pin", null);
-  V.open = false; if (pushIsOn()) store.save("devices", local.get("fc-dev"), { shared: on }).catch(console.error);
+  V.open = false; pushChecked = false;
   awake();
 }
 
@@ -664,7 +722,8 @@ function pushBox() {
   const p = t => `<p class="soft small" style="margin:4px 0 0">${t}</p>`;
   if (store.demo) return p("Works once the app is connected to Firebase.");
   if (!canPush()) return p("On iPhone and iPad, add Docket to your Home Screen, then open it from there to turn on reminders.");
-  if (!S.family.pushKey) return p("The reminder service isn't running yet. Finish the reminder setup in Firebase, then come back here.");
+  if (S.pushKey === undefined) return p("Checking the alert service...");
+  if (!S.pushKey) return p("The alert service isn't set up yet, or can't be reached. Follow the setup guide, then come back here.") + '<div class="acts"><button class="btn plain" data-a="findPush">Check again</button></div>';
   if (Notification.permission === "denied") return p("Notifications are blocked for Docket. Allow them in the Settings app, under Notifications.");
   if (pushIsOn()) return p(shared() ? "On for this iPad. It gets reminders for everyone's events." : "On for this device. You'll be reminded about events that are for you or for everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
   return p("Get a notification on this device before events.") + '<div class="acts"><button class="btn" data-a="pushOn">Turn on reminders</button></div>';
@@ -722,7 +781,7 @@ const DLG = {
     ${e.freq.startsWith("weekly") ? `<fieldset><legend>On these days</legend>${dayPick(e.days)}</fieldset>` : ""}
     ${e.freq ? `<label>Stop repeating after (optional)<input type="date" name="until" value="${e.until || ""}"></label>` : ""}
     <label>Reminder<select name="remind">${REMIND[e.allDay ? "day" : "timed"].map(([v, l]) => opt(v, l, e.remind)).join("")}</select></label>
-    ${e.remind !== "" && !store.demo && !S.family.pushKey ? '<p class="soft small" style="margin:0">Reminders will start once the reminder service is set up. See the Family tab.</p>' : ""}
+    ${e.remind !== "" && !store.demo && S.pushKey === null ? '<p class="soft small" style="margin:0">Reminders will start once the alert service is set up. See the Family tab.</p>' : ""}
     <label>Location<input name="location" maxlength="120" value="${esc(e.location)}" autocomplete="off"></label>
     <label>Notes<textarea name="notes" rows="2" maxlength="1000">${esc(e.notes)}</textarea></label>
     ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add event"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="evDel">Delete event</button>' : ""}</form>`;
@@ -891,8 +950,8 @@ const ACT = {
   shopMeal() { const m = find("meals", D.id); closeD(); if (m) shop([m]); },
   shopWeek() { const sun = addDays(V.week, -dow(V.week)), sat = addDays(sun, 6); shop(S.meals.filter(m => m.date >= sun && m.date <= sat && m.date >= today() && m.items?.length && !m.added)); },
   async pushOn() { await pushOn(); render(); toast("Reminders are on"); }, async pushOff() { await pushOff(); render(); toast("Reminders are off"); },
-  async pushTest() { await store.save("devices", local.get("fc-dev"), { test: Date.now() }); toast("Test sent. It can take a minute."); },
-  show() { startShow(); }, unlock() { openD({ kind: "pin" }); }, forgot() { openD({ kind: "forgot" }); },
+  async pushTest() { await pushApi("/test", { device: local.get("fc-dev") }); toast("Test sent"); },
+  async findPush() { keyAt = 0; S.pushKey = undefined; render(); await findPush(); }, show() { startShow(); }, unlock() { openD({ kind: "pin" }); }, forgot() { openD({ kind: "forgot" }); },
   async photoDel(_, id) { if (confirm("Delete this photo?")) await store.delPhoto(id); },
   itemTick(_, id) { const i = find("items", id); if (i) store.patch("items", id, { done: !i.done }); },
   itemDel(_, id) { const i = structuredClone(find("items", id)); store.del("items", id); toast("Deleted", () => store.put("items", id, i)); },
@@ -1004,7 +1063,8 @@ function idle() {
 addEventListener("pointerdown", () => { touched = Date.now(); awake(); }, true);
 $("#dim").addEventListener("click", e => { e.stopPropagation(); $("#dim").hidden = true; });
 $("#show").addEventListener("click", e => { e.stopPropagation(); stopShow(); });
-document.addEventListener("visibilitychange", () => { awake(); if (!document.hidden) idle(); });
+setInterval(planAlerts, 3600000);
+document.addEventListener("visibilitychange", () => { if (document.hidden && planT) sendAlerts(); awake(); if (!document.hidden) idle(); });
 setInterval(idle, 5000); awake();
 
 /* ============ Start ============ */

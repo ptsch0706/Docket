@@ -1,0 +1,182 @@
+// docket-push: sends Docket's event alerts. Runs on Cloudflare Workers.
+//
+// Setup needs two things in the Cloudflare dashboard:
+//   1. A D1 database connected to this Worker with the name DB
+//   2. A Cron Trigger of  * * * * *  (every minute)
+// The tables and notification keys are created automatically.
+// Open the Worker's address in a browser to see whether both are working.
+
+const PROJECT = "docket-c27ef";                  // your Firebase project (not a secret)
+const SITE = "https://ptsch0706.github.io";      // only Docket's site may call this
+const APP = SITE + "/Docket/";
+const LATE = 30 * 60000;                         // skip alerts more than 30 minutes late
+const PUSH_HOSTS = [/\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
+
+/* ---------- Database ---------- */
+let ready = false;
+async function setup(db) {
+  if (ready) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, family TEXT NOT NULL, uid TEXT NOT NULL, shared INTEGER NOT NULL, sub TEXT NOT NULL, at INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS alerts (family TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (family, id))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS alerts_at ON alerts (at)"),
+  ]);
+  ready = true;
+}
+const getKv = async (db, k) => (await db.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first())?.v;
+
+/* ---------- Web Push (the standard Apple uses for Home Screen apps) ---------- */
+const enc = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
+
+async function keys(db) {
+  let v = await getKv(db, "vapid");
+  if (!v) {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const made = { pub: b64(await crypto.subtle.exportKey("raw", pair.publicKey)), jwk: await crypto.subtle.exportKey("jwk", pair.privateKey) };
+    await db.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('vapid', ?)").bind(JSON.stringify(made)).run();
+    v = await getKv(db, "vapid");
+  }
+  return JSON.parse(v);
+}
+async function hkdf(salt, ikm, info, length) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, length * 8));
+}
+async function encrypt(sub, text) {
+  const theirs = unb64(sub.keys.p256dh), auth = unb64(sub.keys.auth), salt = crypto.getRandomValues(new Uint8Array(16));
+  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const mine = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const pub = await crypto.subtle.importKey("raw", theirs, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: pub }, pair.privateKey, 256));
+  const ikm = await hkdf(auth, secret, join(enc.encode("WebPush: info\0"), theirs, mine), 32);
+  const key = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, join(enc.encode(text), new Uint8Array([2]))));
+  return join(salt, new Uint8Array([0, 0, 16, 0, 65]), mine, body);
+}
+async function pass(vapid, origin, cache) {
+  if (cache[origin]) return cache[origin];
+  const part = o => b64(enc.encode(JSON.stringify(o)));
+  const text = part({ typ: "JWT", alg: "ES256" }) + "." + part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: APP });
+  const k = await crypto.subtle.importKey("jwk", vapid.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, enc.encode(text));
+  return cache[origin] = `vapid t=${text}.${b64(sig)}, k=${vapid.pub}`;
+}
+function goodSub(sub) {
+  try { const u = new URL(sub.endpoint); return u.protocol === "https:" && PUSH_HOSTS.some(h => h.test(u.hostname)) && unb64(sub.keys.p256dh).length === 65 && unb64(sub.keys.auth).length === 16; }
+  catch { return false; }
+}
+async function send(db, vapid, device, note, cache = {}) {
+  const sub = JSON.parse(device.sub);
+  const res = await fetch(sub.endpoint, {
+    method: "POST", body: await encrypt(sub, JSON.stringify(note)),
+    headers: { Authorization: await pass(vapid, new URL(sub.endpoint).origin, cache), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "3600", Urgency: "high" },
+  });
+  if (res.status === 404 || res.status === 410) await db.prepare("DELETE FROM devices WHERE id = ?").bind(device.id).run(); // alerts were turned off on that phone
+  if (!res.ok) console.log("Push refused", res.status, await res.text());
+  return res.status;
+}
+
+/* ---------- Who is asking? ----------
+   The app sends the person's Firebase sign-in. We ask Firestore for their family
+   with it. Your database rules only allow that for members, so they do the checking. */
+async function member(request, family) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (!token || !/^[a-z0-9]{10,40}$/.test(family || "")) return null;
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/families/${family}?mask.fieldPaths=name`, { headers: { Authorization: "Bearer " + token } });
+  if (!res.ok) return null;
+  try { const p = JSON.parse(new TextDecoder().decode(unb64(token.split(".")[1]))); return p.user_id || p.sub || null; } catch { return null; }
+}
+
+/* ---------- Requests from the app ---------- */
+const cors = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Max-Age": "86400", Vary: "Origin" };
+const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const short = (s, n) => String(s ?? "").slice(0, n);
+
+async function status(env) {
+  const lines = ["docket-push", ""];
+  if (!env.DB) lines.push("Database: NOT CONNECTED. Add a D1 binding named DB.");
+  else {
+    try {
+      await setup(env.DB); await keys(env.DB); lines.push("Database: connected");
+      const t = Number(await getKv(env.DB, "tick")), ago = Math.round((Date.now() - t) / 1000);
+      lines.push(!t ? "Timer: hasn't run yet. Add the Cron Trigger, then allow up to 15 minutes." : ago < 180 ? `Timer: running (last ran ${ago} seconds ago)` : `Timer: STOPPED (last ran ${Math.round(ago / 60)} minutes ago)`);
+      const d = await env.DB.prepare("SELECT COUNT(*) AS n FROM devices").first(), a = await env.DB.prepare("SELECT COUNT(*) AS n FROM alerts").first();
+      lines.push(`Devices with alerts on: ${d.n}`, `Alerts waiting: ${a.n}`);
+    } catch (e) { lines.push("Database: ERROR. " + e.message); }
+  }
+  return new Response(lines.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+async function handle(request, env) {
+  const path = new URL(request.url).pathname;
+  if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (request.method === "GET" && path === "/") return status(env);
+  if (!env.DB) return reply({ error: "The database isn't connected." }, 503);
+  const db = env.DB; await setup(db);
+  if (request.method === "GET" && path === "/key") return reply({ key: (await keys(db)).pub });
+  if (request.method !== "POST") return reply({ error: "Not found" }, 404);
+
+  const text = await request.text(); if (text.length > 300000) return reply({ error: "Too large" }, 413);
+  let b; try { b = JSON.parse(text); } catch { return reply({ error: "Bad request" }, 400); }
+  const uid = await member(request, b?.family);
+  if (!uid) return reply({ error: "Docket couldn't confirm your sign-in." }, 403);
+  const id = short(b.device, 40);
+
+  if (path === "/device") {
+    if (!id || !goodSub(b.sub)) return reply({ error: "This device's notification address isn't supported." }, 400);
+    await db.prepare("INSERT INTO devices (id, family, uid, shared, sub, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET family = excluded.family, uid = excluded.uid, shared = excluded.shared, sub = excluded.sub, at = excluded.at")
+      .bind(id, b.family, uid, b.shared ? 1 : 0, JSON.stringify({ endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }), Date.now()).run();
+    return reply({ ok: true });
+  }
+  if (path === "/device/off") {
+    await db.prepare("DELETE FROM devices WHERE id = ? AND family = ?").bind(id, b.family).run();
+    return reply({ ok: true });
+  }
+  if (path === "/test") {
+    const d = await db.prepare("SELECT * FROM devices WHERE id = ? AND family = ?").bind(id, b.family).first();
+    if (!d) return reply({ error: "This device isn't registered. Turn reminders off, then on again." }, 404);
+    const code = await send(db, await keys(db), d, { title: "Docket", body: "Reminders are working on this device.", tag: "test" });
+    return code < 300 ? reply({ ok: true }) : reply({ error: `The notification service refused the test (${code}). Turn reminders off, then on again.` }, 502);
+  }
+  if (path === "/schedule") {
+    const now = Date.now();
+    const rows = (Array.isArray(b.alerts) ? b.alerts : []).filter(a => a && a.id && Number.isFinite(a.at) && a.at > now).slice(0, 500)
+      .map(a => ({ id: short(a.id, 80), at: Math.round(a.at), data: { title: short(a.title, 150), body: short(a.body, 250), date: short(a.date, 10), who: Array.isArray(a.who) ? a.who.map(String).slice(0, 30) : null } }));
+    // Replace what's coming up. Anything already due is left for the timer to send.
+    await db.batch([
+      db.prepare("DELETE FROM alerts WHERE family = ? AND at > ?").bind(b.family, now),
+      db.prepare("INSERT OR REPLACE INTO alerts (family, id, at, data) SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.at'), json_extract(value, '$.data') FROM json_each(?)").bind(b.family, JSON.stringify(rows)),
+    ]);
+    return reply({ ok: true, waiting: rows.length });
+  }
+  return reply({ error: "Not found" }, 404);
+}
+
+/* ---------- Every minute: send what's due ---------- */
+async function tick(env) {
+  const db = env.DB; await setup(db);
+  const now = Date.now();
+  await db.prepare("INSERT INTO kv (k, v) VALUES ('tick', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(String(now)).run();
+  await db.prepare("DELETE FROM alerts WHERE at < ?").bind(now - LATE).run();
+  // Taken off the list as they're read, so nobody is alerted twice
+  const due = (await db.prepare("DELETE FROM alerts WHERE rowid IN (SELECT rowid FROM alerts WHERE at <= ? ORDER BY at LIMIT 10) RETURNING *").bind(now).all()).results;
+  if (!due.length) return;
+  const vapid = await keys(db), cache = {};
+  for (const a of due) {
+    const n = JSON.parse(a.data), all = (await db.prepare("SELECT * FROM devices WHERE family = ?").bind(a.family).all()).results;
+    // Named people, plus any shared iPad. No names means everyone.
+    const to = all.filter(d => d.shared || !n.who || n.who.includes(d.uid));
+    await Promise.all(to.map(d => send(db, vapid, d, { title: n.title, body: n.body, date: n.date, tag: a.id }, cache).catch(e => console.log("Push failed", e.message))));
+  }
+}
+
+export default {
+  async fetch(request, env) { try { return await handle(request, env); } catch (e) { console.log(e.stack); return reply({ error: "Something went wrong in docket-push." }, 500); } },
+  async scheduled(event, env) { await tick(env); },
+};
