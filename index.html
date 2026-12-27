@@ -34,11 +34,11 @@ button:disabled{cursor:not-allowed}
 /* Frame */
 #app{min-height:100%;display:flex;flex-direction:column}
 .notice{background:var(--ink);color:#fff;padding:8px 16px;font-size:14px;text-align:center;padding-top:calc(8px + var(--top))}
-main{flex:1;padding:calc(14px + var(--top)) 16px calc(100px + var(--bot));min-width:0}
+main{flex:1;padding:calc(14px + var(--top)) 16px calc(84px + var(--bot));min-width:0}
 .notice~.frame main{padding-top:14px}
 .frame{flex:1;display:flex;flex-direction:column;min-width:0}
-nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--bot))}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:600;color:var(--soft);min-height:50px}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding:5px 6px max(5px,calc(var(--bot) - 20px))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:600;color:var(--soft);min-height:48px}
 nav button[aria-current=page]{color:var(--ink);background:var(--enamel)}
 nav svg{width:24px;height:24px}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -154,7 +154,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;font-siz
 .person>div{flex:1;min-width:0}.person .disc{width:38px;height:38px;font-size:18px}
 .gate{max-width:430px;margin:0 auto;padding:calc(48px + var(--top)) 20px 40px;display:grid;gap:18px;width:100%}
 .gate form{display:grid;gap:14px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--bot));background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;gap:14px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + var(--bot));background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;gap:14px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
 #toast:popover-open{display:flex}
 #toast button{font-weight:700;text-decoration:underline;min-height:34px}
 #dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:700 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
@@ -321,6 +321,7 @@ function demoStore() {
   const t = today(), P = "demo1", A = "demo2", people = {};
   people[P] = { name: "Alex", color: randomColor(people), uid: "me", order: 0 };
   people[A] = { name: "Jordan", color: randomColor(people), uid: null, order: 1 };
+  people.kid = { name: "Riley", color: randomColor(people), uid: null, order: 2, kid: true, lunch: "elementary-schools" };
   S.family = { id: "demo", name: "Our family", people, members: { me: P } };
   S.user = { uid: "me", email: "preview" };
   const e = (title, off, start, end, who, more = {}) => ({ id: newId(), title, date: addDays(t, off), endDate: addDays(t, off), allDay: !start, start: start || "", end: end || "", people: who, repeat: null, except: [], location: "", notes: "", ...more });
@@ -328,7 +329,7 @@ function demoStore() {
     e("Trash and recycling", 1, "", "", [P], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 1))], until: null } }), e("Yoga", 2, "17:30", "18:30", [A], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 2))], until: null } }), e("Dentist", 3, "08:15", "09:00", [P]), e("Weekend away", 5, "", "", [], { endDate: addDays(t, 7) })];
   S.lists = [{ id: "g", name: "Groceries", order: 0 }, { id: "d", name: "To-dos", order: 1 }];
   S.items = [["g", "Bread flour"], ["g", "Eggs"], ["g", "Olive oil"], ["g", "Coffee"], ["d", "Renew car registration"], ["d", "Book campsite"]].map(([listId, text], i) => ({ id: newId(), listId, text, done: i === 3, at: i }));
-  S.chores = [{ title: "Unload dishwasher", pid: P, freq: "daily", days: [], stars: 2 }, { title: "Water plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe counters", pid: A, freq: "daily", days: [], stars: 1 }, { title: "Change air filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
+  S.chores = [{ title: "Unload dishwasher", pid: P, freq: "daily", days: [], stars: 2 }, { title: "Water plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe counters", pid: A, freq: "daily", days: [], stars: 1 }, { title: "Feed the dog", pid: "kid", freq: "daily", days: [], stars: 1 }, { title: "Change air filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
   S.meals = [{ id: t + "_dinner", date: t, slot: "dinner", title: "Sheet-pan chicken", link: "", items: ["Chicken thighs", "Broccoli", "Lemons"], added: false }, { id: addDays(t, 1) + "_dinner", date: addDays(t, 1), slot: "dinner", title: "Homemade pizza", link: "", items: ["Mozzarella", "Basil"], added: false }];
   S.rewards = [{ id: newId(), title: "Pick the movie", cost: 5 }, { id: newId(), title: "Sleep in on Saturday", cost: 10 }];
   S.wallets = [{ id: P, base: 7, log: {} }, { id: A, base: 11, log: {} }];
@@ -481,6 +482,42 @@ function shop(meals) {
   toast(n ? `Added ${n} item${n === 1 ? "" : "s"} to ${l.name}` : `Everything is already on ${l.name}`);
 }
 
+/* ============ School lunch ============
+   Reads the district's public Nutrislice menu, straight from the site or through docket-push. */
+const SCHOOLS = { "elementary-schools": "Hillsborough elementary schools", "k-8-schools": "Hillsborough K-8 schools", "middle-schools": "Hillsborough middle schools", "high-schools": "Hillsborough high schools" };
+const lunches = {}, lunchBusy = {};
+const monday = s => addDays(s, dow(s) === 0 ? -6 : 1 - dow(s));
+const eaters = () => persons().filter(p => p.kid && SCHOOLS[p.lunch]);
+function cleanMenu(d) {
+  if (!Array.isArray(d)) throw new Error("Unexpected menu");
+  const out = {}; for (const x of d) if (/^\d{4}-\d\d-\d\d$/.test(x?.date)) out[x.date] = { items: (x.menu_items || []).filter(i => typeof i === "string" && i.trim()).slice(0, 12), note: typeof x.holiday_text === "string" ? x.holiday_text : "" };
+  return out;
+}
+async function loadLunch(school, mon) {
+  const k = `fc-lunch-${school}-${mon}`; if (lunchBusy[k]) return; lunchBusy[k] = true;
+  try {
+    const [y, m, d] = mon.split("-"), urls = [`https://sdhc.api.nutrislice.com/menu/api/weeks/digest/school/${school}/menu-type/lunch-2/date/${y}/${m}/${d}?format=json`, `${PUSH_URL}/lunch?school=${school}&date=${mon}`];
+    let days = null;
+    for (const u of urls) { try { const r = await fetch(u); if (r.ok) { days = cleanMenu(await r.json()); break; } } catch {} }
+    const had = lunches[k]; lunches[k] = days ? { at: Date.now(), days } : { at: Date.now() - 11.5 * 3600000, days: had?.days || {}, failed: !had?.days };
+    if (days) local.set(k, JSON.stringify(lunches[k]));
+  } finally { lunchBusy[k] = false; }
+  if (S.mode === "app") render();
+}
+/* What we have for a child on a day. Asks for the menu when it's missing or half a day old. */
+function lunchOn(p, s) {
+  const mon = monday(s), k = `fc-lunch-${p.lunch}-${mon}`;
+  if (!lunches[k]) { try { lunches[k] = JSON.parse(local.get(k)); } catch {} if (!lunches[k]?.days) delete lunches[k]; }
+  if (!lunches[k] || Date.now() - lunches[k].at > 12 * 3600000) loadLunch(p.lunch, mon);
+  return lunches[k]?.days?.[s] || null;
+}
+function lunchRow(p, s, when = "") {
+  const m = lunchOn(p, s); if (!m || (!m.items.length && !m.note)) return "";
+  return `<div class="row"><span class="txt" style="padding-left:14px"><b>${esc(p.name)}'s school lunch${when}</b><div class="soft small">${m.items.length ? m.items.map(esc).join("<br>") : esc(m.note)}</div></span><span style="padding-right:12px">${disc(p)}</span></div>`;
+}
+/* Until 1 PM show today's lunch, then the next school day if it's tomorrow */
+const lunchNow = () => { const late = nowHM() >= "13:00", s = late ? addDays(today(), 1) : today(); return eaters().map(p => lunchRow(p, s, late ? " tomorrow" : "")).join(""); };
+
 /* ============ Reminders ============
    Alerts are sent by a small Cloudflare Worker (docket-push), like Crumb's.
    Whoever has Docket open keeps the family's upcoming alerts up to date there. */
@@ -505,7 +542,7 @@ function buildAlerts(events, family, now) {
   const tz = family.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, from = addDays(wallTime(now, tz).date, -1), out = [], people = family.people || {};
   for (const ev of events) {
     if (typeof ev.remind !== "number") continue;
-    const named = (ev.people || []).filter(id => people[id]), who = named.length ? named.map(id => people[id].uid).filter(Boolean) : null;
+    const named = (ev.people || []).filter(id => people[id]), who = named.length && !named.some(id => people[id].kid) ? named.map(id => people[id].uid).filter(Boolean) : null;
     for (let i = 0; i <= AHEAD + 2; i++) {
       const start = addDays(from, i); if (!startsOn(ev, start)) continue;
       const at = toMoment(start, ev.allDay ? "00:00" : ev.start || "00:00", tz) - ev.remind * 60000; if (at <= now) continue;
@@ -640,18 +677,23 @@ function vToday() {
     ${agenda(ev, t, "Nothing planned today.")}
     <button class="link" data-a="newEvent" data-v="${t}">Add an event</button>
     <div class="next"><h2>Tomorrow</h2>${agenda(nx, tm, "Nothing planned yet.")}</div></section>
-  <div class="side"><section><h2>Meals today</h2><div class="rows">${meals.map(m => mealRow(m)).join("")}${meals.some(m => m.slot === "dinner") ? "" : planRow(t)}</div></section><section><h2>Chores today</h2>${due.length ? `<div class="rows">${due.map(c => choreRow(c, t)).join("")}</div>` : '<p class="none">No chores due today.</p>'}</section>
+  <div class="side"><section><h2>Meals today</h2><div class="rows">${meals.map(m => mealRow(m)).join("")}${meals.some(m => m.slot === "dinner") ? "" : planRow(t)}${lunchNow()}</div></section><section><h2>Chores today</h2>${due.length ? `<div class="rows">${due.map(c => choreRow(c, t)).join("")}</div>` : '<p class="none">No chores due today.</p>'}</section>
   ${list ? `<section><h2>${esc(list.name)}</h2>${listBody(list, 8)}</section>` : ""}</div></div>`;
 }
 const mealRow = m => `<div class="row"><button class="txt" style="padding-left:14px" data-a="meal" data-id="${m.id}"><b>${esc(m.title)}</b><div class="soft small">${slotName(m.slot)}</div></button>${safeLink(m.link) ? `<a class="link" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Recipe</a>` : ""}</div>`;
 const planRow = s => `<div class="row"><button class="txt plan" style="padding-left:14px" data-a="newMeal" data-v="${s}">Plan dinner</button></div>`;
+function lunchNote(days) {
+  if (!eaters().length || eaters().some(p => days.some(s => lunchOn(p, s)?.items.length))) return "";
+  const bad = eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed);
+  return `<p class="none">${bad ? "The school lunch menu couldn't be loaded. Docket will try again later." : "No school lunch menu is posted for this week."}</p>`;
+}
 function vMeals() {
   const sun = addDays(V.week, -dow(V.week)), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(sun, i)), sm = { month: "short", day: "numeric" };
   const todo = S.meals.filter(m => days.includes(m.date) && m.date >= today() && m.items?.length && !m.added);
   return `<div class="head"><h1>Meals</h1><button class="btn" data-a="newMeal" data-v="${days.includes(today()) ? today() : sun}">Plan a meal</button></div>
   <div class="head"><h2 style="flex:1">${fmt(sun, sm)} to ${sun.slice(0, 7) === days[6].slice(0, 7) ? utc(days[6]).getUTCDate() : fmt(days[6], sm)}</h2><div class="move"><button class="icon" data-a="mealWeek" data-v="-7" aria-label="Previous week">${ico("left")}</button><button class="icon" data-a="mealWeek" data-v="0" style="width:auto;padding:0 12px;font-weight:600">This week</button><button class="icon" data-a="mealWeek" data-v="7" aria-label="Next week">${ico("right")}</button></div></div>
   ${todo.length ? `<button class="btn plain" style="margin-bottom:16px" data-a="shopWeek">Add this week's ingredients to groceries</button>` : ""}
-  <div style="max-width:680px">${days.map((s, i) => { const m = mealsOn(s); return `<div class="meal ${s === today() ? "today" : ""}"><div class="d">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></div><div class="rows">${m.map(mealRow).join("")}${m.some(x => x.slot === "dinner") ? "" : planRow(s)}</div></div>`; }).join("")}</div>`;
+  <div style="max-width:680px">${days.map((s, i) => { const m = mealsOn(s); return `<div class="meal ${s === today() ? "today" : ""}"><div class="d">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></div><div class="rows">${m.map(mealRow).join("")}${m.some(x => x.slot === "dinner") ? "" : planRow(s)}${eaters().map(p => lunchRow(p, s)).join("")}</div></div>`; }).join("")}</div>${lunchNote(days)}`;
 }
 const stars = n => `<span class="star" aria-label="${n} star${n === 1 ? "" : "s"}">${starIco}${n}</span>`;
 function choreRow(c, s, sched) {
@@ -725,14 +767,14 @@ function pushBox() {
   if (S.pushKey === undefined) return p("Checking the alert service...");
   if (!S.pushKey) return p("The alert service isn't set up yet, or can't be reached. Follow the setup guide, then come back here.") + '<div class="acts"><button class="btn plain" data-a="findPush">Check again</button></div>';
   if (Notification.permission === "denied") return p("Notifications are blocked for Docket. Allow them in the Settings app, under Notifications.");
-  if (pushIsOn()) return p(shared() ? "On for this iPad. It gets reminders for everyone's events." : "On for this device. You'll be reminded about events that are for you or for everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
+  if (pushIsOn()) return p(shared() ? "On for this iPad. It gets reminders for everyone's events." : "On for this device. You'll be reminded about events that are for you, a child or everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
   return p("Get a notification on this device before events.") + '<div class="acts"><button class="btn" data-a="pushOn">Turn on reminders</button></div>';
 }
 function vFamily() {
   if (locked()) return `<div class="head"><h1>${esc(S.family.name)}</h1></div><div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<div class="person">${disc(p)}<div><b>${esc(p.name)}</b></div></div>`).join("")}</div></section><section><p class="soft" style="margin:0 0 10px">This is a shared iPad. Family settings need the PIN.</p><button class="btn" data-a="unlock">Unlock settings</button></section></div>`;
   const mine = shared() ? null : S.family.members[S.user.uid];
   return `<div class="head"><h1>${esc(S.family.name)}</h1><button class="btn plain" data-a="renameFam">Rename</button></div>
-  <div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<button class="person" data-a="person" data-id="${p.id}">${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${p.id === mine ? "You" : p.uid ? "Joined" : "Hasn't joined yet"}, ${COLORS[p.color]?.[1].toLowerCase()}</div></div>${ico("right").replace("<svg", '<svg width="20" height="20"')}</button>`).join("")}</div><button class="link" data-a="newPerson">Add a person</button></section>
+  <div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<button class="person" data-a="person" data-id="${p.id}">${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${p.id === mine ? "You" : p.kid ? "Child, no account" : p.uid ? "Joined" : "Hasn't joined yet"}, ${COLORS[p.color]?.[1].toLowerCase()}</div></div>${ico("right").replace("<svg", '<svg width="20" height="20"')}</button>`).join("")}</div><button class="link" data-a="newPerson">Add a person</button></section>
   <section><h2>This device</h2><label class="switch"><span>Shared iPad<div class="soft small" style="font-weight:400">For an iPad everyone uses. Turns on Wall display, asks who things are for, and puts Family settings behind a PIN.</div></span><input type="checkbox" data-c="shared" ${shared() ? "checked" : ""}></label>
   ${shared() ? "" : `<label class="switch"><span>Wall display<div class="soft small" style="font-weight:400">Keeps the screen on, shows a clock, dims from 9 PM to 6 AM and returns to Today when left alone.</div></span><input type="checkbox" data-c="wall" ${wall() ? "checked" : ""}></label>`}
   ${wall() ? `<label class="switch"><span>Photos when idle<div class="soft small" style="font-weight:400">Starts after 5 minutes without a touch. Tap to go back.</div></span><input type="checkbox" data-c="slides" ${slides() ? "checked" : ""}></label>` : ""}</section>
@@ -806,8 +848,11 @@ const DLG = {
     const used = usedColors(S.family.people, D.id), p = S.family.people[D.id];
     return `<form data-f="person">${dh(D.id ? esc(p?.name) : "Add a person")}<label>Name<input name="name" required maxlength="24" value="${esc(D.name)}" autocomplete="off"></label>
     ${D.id ? `<fieldset><legend>Color</legend><div class="colors">${Object.entries(COLORS).map(([c, [, n]]) => { const o = used.get(c); return `<button type="button" data-a="color" data-v="${c}" style="${tint(c)}" aria-pressed="${D.color === c}" aria-label="${n}${o ? ", taken by " + esc(o.name) : ""}" ${o ? "disabled" : ""}>${o ? esc(o.name[0].toUpperCase()) : D.color === c ? ico("check").replace("<svg", '<svg width="22"') : ""}</button>`; }).join("")}</div><p class="soft small" style="margin:10px 0 0">Faded colors with a letter belong to someone else.</p></fieldset>` : '<p class="soft" style="margin:0">They\'ll get a random color that nobody else has.</p>'}
+    ${p?.uid ? "" : `<label class="switch"><span>Child without an account<div class="soft small" style="font-weight:400">They can have chores, stars and events. Tick things off for them here or on the shared iPad.</div></span><input type="checkbox" name="kid" data-c="redraw" ${D.kid ? "checked" : ""}></label>`}
+    ${D.kid ? `<label>School lunch menu<select name="lunch">${opt("", "None", D.lunch || "")}${Object.entries(SCHOOLS).map(([v, l]) => opt(v, l, D.lunch)).join("")}</select></label>` : ""}
     ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add person"}</button>
-    ${D.id && !p?.uid ? `<div style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><b>${esc(p?.name)} hasn't joined yet</b><span class="soft small">Create a private link and send it to them. It works once and expires in 7 days.</span>${D.link ? `<input readonly id="invlink" value="${esc(D.link)}" aria-label="Invite link"><button type="button" class="btn wide" data-a="share">Share link</button>` : '<button type="button" class="btn plain wide" data-a="invite">Create invite link</button>'}<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button></div>` : ""}</form>`;
+    ${D.id && !p?.uid && D.kid ? `<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button>` : ""}
+    ${D.id && !p?.uid && !D.kid ? `<div style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><b>${esc(p?.name)} hasn't joined yet</b><span class="soft small">Create a private link and send it to them. It works once and expires in 7 days.</span>${D.link ? `<input readonly id="invlink" value="${esc(D.link)}" aria-label="Invite link"><button type="button" class="btn wide" data-a="share">Share link</button>` : '<button type="button" class="btn plain wide" data-a="invite">Create invite link</button>'}<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button></div>` : ""}</form>`;
   },
   meal() {
     const m = D.m, past = [...new Set(S.meals.map(x => x.title))].sort();
@@ -833,6 +878,7 @@ function sync() {
   const f = dlg.querySelector("form"); if (!f || !D) return;
   const v = Object.fromEntries(new FormData(f)), o = D.e || D.m || D.c || D;
   for (const k in v) if (k !== "data") o[k] = v[k];
+  if (D.kind === "person" && f.kid) D.kid = f.kid.checked;
   if (D.e) { D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = ""; }
 }
 function draft(ev, occ) {
@@ -960,8 +1006,8 @@ const ACT = {
   list(_, id) { openD({ kind: "list", id, name: find("lists", id).name }); },
   listDel() { const id = D.id, l = structuredClone(find("lists", id)), it = structuredClone(S.items.filter(i => i.listId === id)); store.del("lists", id); if (it.length) store.del("items", it.map(i => i.id)); closeD(); toast("Deleted", () => { store.put("lists", id, l); it.forEach(i => store.put("items", i.id, i)); }); },
   renameFam() { openD({ kind: "fam" }); },
-  newPerson() { openD({ kind: "person", name: "" }); },
-  person(_, id) { const p = S.family.people[id]; openD({ kind: "person", id, name: p.name, color: p.color }); },
+  newPerson() { openD({ kind: "person", name: "", kid: false, lunch: "" }); },
+  person(_, id) { const p = S.family.people[id]; openD({ kind: "person", id, name: p.name, color: p.color, kid: !!p.kid, lunch: p.lunch || "" }); },
   color(v) { sync(); D.color = v; D.err = ""; drawD(); },
   async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
   async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
@@ -1033,8 +1079,8 @@ document.addEventListener("submit", async e => {
     if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad is off"); }
     if (k === "fam") { await store.rename(D.name.trim() || S.family.name); closeD(); }
     if (k === "person") {
-      const { id, color } = D, name = D.name.trim(); if (!name) throw new Error("Type a name.");
-      await store.people(p => { if (id) { if (!p[id]) throw new Error("That person was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now() }; });
+      const { id, color } = D, name = D.name.trim(), kid = !!D.kid, lunch = kid ? D.lunch || "" : ""; if (!name) throw new Error("Type a name.");
+      await store.people(p => { if (id) { if (!p[id]) throw new Error("That person was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch }; });
       closeD(); toast(id ? "Saved" : `${name} added`);
     }
     if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); }
@@ -1070,7 +1116,7 @@ setInterval(idle, 5000); awake();
 /* ============ Start ============ */
 (async () => {
   const c = window.FAMILY_CONFIG;
-  if (!c || !c.projectId || !c.apiKey || /PASTE/.test(c.projectId + c.apiKey)) { store = demoStore(); return render(); }
+  if (new URLSearchParams(location.search).has("preview") || !c || !c.projectId || !c.apiKey || /PASTE/.test(c.projectId + c.apiKey)) { store = demoStore(); return render(); }
   const jump = location.hash.match(/day=(\d{4}-\d\d-\d\d)/); if (jump) { V.jump = jump[1]; history.replaceState(null, "", location.pathname); }
   if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(console.error); navigator.serviceWorker.addEventListener("message", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.data?.openDay || "")) { V.jump = e.data.openDay; if (S.mode === "app") render(); } }); setInterval(() => pushCheck().catch(console.error), 4000); }
   render();

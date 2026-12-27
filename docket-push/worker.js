@@ -113,10 +113,19 @@ async function status(env) {
   return new Response(lines.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+// School lunch menus, in case the school's site doesn't answer the app directly
+async function lunch(q) {
+  const school = q.get("school"), date = q.get("date") || "";
+  if (!["elementary-schools", "k-8-schools", "middle-schools", "high-schools"].includes(school) || !/^\d{4}-\d\d-\d\d$/.test(date)) return reply({ error: "Bad request" }, 400);
+  const res = await fetch(`https://sdhc.api.nutrislice.com/menu/api/weeks/digest/school/${school}/menu-type/lunch-2/date/${date.replace(/-/g, "/")}?format=json`, { cf: { cacheTtl: 21600, cacheEverything: true } });
+  return res.ok ? reply(await res.json()) : reply({ error: "The school menu isn't available." }, 502);
+}
+
 async function handle(request, env) {
   const path = new URL(request.url).pathname;
   if (request.method === "OPTIONS") return new Response(null, { headers: cors });
   if (request.method === "GET" && path === "/") return status(env);
+  if (request.method === "GET" && path === "/lunch") return lunch(new URL(request.url).searchParams);
   if (!env.DB) return reply({ error: "The database isn't connected." }, 503);
   const db = env.DB; await setup(db);
   if (request.method === "GET" && path === "/key") return reply({ key: (await keys(db)).pub });
