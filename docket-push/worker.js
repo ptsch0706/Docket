@@ -22,6 +22,7 @@ async function setup(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, family TEXT NOT NULL, uid TEXT NOT NULL, shared INTEGER NOT NULL, sub TEXT NOT NULL, at INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS alerts (family TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (family, id))"),
     db.prepare("CREATE INDEX IF NOT EXISTS alerts_at ON alerts (at)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS widgets (id TEXT PRIMARY KEY, family TEXT NOT NULL, uid TEXT NOT NULL)"),
   ]);
   ready = true;
 }
@@ -122,6 +123,17 @@ async function lunch(q) {
   return res.ok ? reply(await res.json()) : reply({ error: "The school menu isn't available." }, 502);
 }
 
+/* ---------- Home Screen widget ----------
+   A widget can't sign in, so it uses a long random code. Only a scrambled copy is kept here,
+   and the code can only read the short list of days the app sends. */
+const scramble = async code => b64(await crypto.subtle.digest("SHA-256", enc.encode("docket-widget:" + code)));
+async function board(request, db) {
+  const code = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  const w = /^[\w-]{32}$/.test(code) && await db.prepare("SELECT family FROM widgets WHERE id = ?").bind(await scramble(code)).first();
+  if (!w) return reply({ error: "This widget was turned off." }, 401);
+  const v = await getKv(db, "board:" + w.family); return v ? reply(JSON.parse(v)) : reply({ error: "Nothing yet" }, 404);
+}
+
 /* ---------- Reading a web page for the app ----------
    Browsers don't let one website read another, so the app asks this Worker.
    Only signed-in family members can use it, and only for ordinary public addresses. */
@@ -137,7 +149,7 @@ async function read(link, max, accept) {
   try {
     let url = publicLink(link);
     for (let i = 0; ; i++) {
-      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/3.1; +" + APP + ")" } });
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { Accept: accept, "Accept-Language": "en-US,en", "User-Agent": "Mozilla/5.0 (compatible; Docket/3.2; +" + APP + ")" } });
       const to = res.status >= 300 && res.status < 400 && res.headers.get("Location"); if (!to) break;
       if (i >= 5) throw new Refused("That website couldn't be opened."); url = publicLink(new URL(to, url).href);
     }
@@ -188,6 +200,7 @@ async function handle(request, env) {
   if (!env.DB) return reply({ error: "The database isn't connected." }, 503);
   const db = env.DB; await setup(db);
   if (request.method === "GET" && path === "/key") return reply({ key: (await keys(db)).pub });
+  if (request.method === "GET" && path === "/board") return board(request, db);
   if (request.method !== "POST") return reply({ error: "Not found" }, 404);
 
   const text = await request.text(); if (text.length > 300000) return reply({ error: "Too large" }, 413);
@@ -215,6 +228,18 @@ async function handle(request, env) {
     await db.prepare("DELETE FROM devices WHERE id = ? AND family = ?").bind(id, b.family).run();
     return reply({ ok: true });
   }
+  if (path === "/widget") {
+    const code = b64(crypto.getRandomValues(new Uint8Array(24)));
+    await db.prepare("INSERT INTO widgets (id, family, uid) VALUES (?, ?, ?)").bind(await scramble(code), b.family, uid).run();
+    await db.prepare("DELETE FROM widgets WHERE uid = ? AND rowid NOT IN (SELECT rowid FROM widgets WHERE uid = ? ORDER BY rowid DESC LIMIT 5)").bind(uid, uid).run();
+    return reply({ code });
+  }
+  if (path === "/widget/off") {
+    await db.prepare("DELETE FROM widgets WHERE family = ? AND uid = ?").bind(b.family, uid).run();
+    const { n } = await db.prepare("SELECT COUNT(*) AS n FROM widgets WHERE family = ?").bind(b.family).first();
+    if (!n) await db.prepare("DELETE FROM kv WHERE k = ?").bind("board:" + b.family).run();
+    return reply({ left: n });
+  }
   if (path === "/test") {
     const d = await db.prepare("SELECT * FROM devices WHERE id = ? AND family = ?").bind(id, b.family).first();
     if (!d) return reply({ error: "This device isn't registered. Turn notifications off, then on again." }, 404);
@@ -230,6 +255,10 @@ async function handle(request, env) {
       db.prepare("DELETE FROM alerts WHERE family = ? AND at > ?").bind(b.family, now),
       db.prepare("INSERT OR REPLACE INTO alerts (family, id, at, data) SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.at'), json_extract(value, '$.data') FROM json_each(?)").bind(b.family, JSON.stringify(rows)),
     ]);
+    if (Array.isArray(b.board?.days) && await db.prepare("SELECT 1 AS x FROM widgets WHERE family = ?").bind(b.family).first()) {
+      const v = JSON.stringify({ at: now, days: b.board.days.slice(0, 14) });
+      if (v.length < 60000) await db.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind("board:" + b.family, v).run();
+    }
     return reply({ ok: true, waiting: rows.length });
   }
   return reply({ error: "Not found" }, 404);
@@ -241,6 +270,10 @@ async function tick(env) {
   const now = Date.now();
   await db.prepare("INSERT INTO kv (k, v) VALUES ('tick', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(String(now)).run();
   await db.prepare("DELETE FROM alerts WHERE at < ?").bind(now - LATE).run();
+  await sendDue(db);
+}
+async function sendDue(db) {
+  const now = Date.now();
   // Taken off the list as they're read, so nobody is alerted twice
   const due = (await db.prepare("DELETE FROM alerts WHERE rowid IN (SELECT rowid FROM alerts WHERE at <= ? ORDER BY at LIMIT 10) RETURNING *").bind(now).all()).results;
   if (!due.length) return;
@@ -255,5 +288,13 @@ async function tick(env) {
 
 export default {
   async fetch(request, env) { try { return await handle(request, env); } catch (e) { console.log(e.stack); return reply({ error: "Something went wrong in docket-push." }, 500); } },
-  async scheduled(event, env) { await tick(env); },
+  async scheduled(event, env) {
+    const until = Date.now() + 50000; await tick(env);
+    // Cloudflare's timer runs once a minute. Look again every few seconds so kitchen timers aren't a minute late.
+    while (event.scheduledTime && Date.now() < until) {
+      const next = (await env.DB.prepare("SELECT MIN(at) AS at FROM alerts").first())?.at ?? Infinity;
+      await new Promise(r => setTimeout(r, Math.max(250, Math.min(10000, next - Date.now(), until - Date.now()))));
+      await sendDue(env.DB);
+    }
+  },
 };
