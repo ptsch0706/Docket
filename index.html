@@ -8,202 +8,231 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Docket">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#dfe8e6">
+<meta name="theme-color" content="#edf1f0">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
-/* Enamel fridge door: quiet cool surfaces, so the only bright things are the people. */
+/* Quiet surfaces, so the only bright things are the people. Layout follows iOS conventions:
+   large titles, grouped rows, sheets with Cancel and Save, and footnotes under settings. */
 :root{
-  --enamel:#dfe8e6; --enamel2:#cfdbd8; --paper:#fbfdfc; --ink:#17312e; --soft:#4d6562; --line:#c3d1ce; --danger:#b3261e;
-  --round:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",system-ui,sans-serif;
-  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#edf1f0; --fill:#e0e7e5; --paper:#fff; --ink:#17312e; --soft:#5a6d6a; --line:#dbe3e1; --tint:#17695f; --danger:#c4281d;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  --body:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
   --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:var(--enamel);color:var(--ink);font:16px/1.4 var(--body);-webkit-text-size-adjust:100%;overscroll-behavior:none}
-h1,h2,h3{font-family:var(--round);margin:0;line-height:1.15}
-h1{font-size:28px;font-weight:700}h2{font-size:19px;font-weight:700}h3{font-size:16px;font-weight:700}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 var(--body);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+h1,h2,h3{margin:0;line-height:1.2}
+h1{font-size:32px;font-weight:700;letter-spacing:-.02em}h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
-button:disabled{cursor:not-allowed}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.soft{color:var(--soft)}.small{font-size:14px}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}h2:focus-visible{outline:0}
+.soft{color:var(--soft)}.small{font-size:15px}
 [hidden]{display:none!important}
 
 /* Frame */
 #app{min-height:100%;display:flex;flex-direction:column}
-.notice{background:var(--ink);color:#fff;padding:8px 16px;font-size:14px;text-align:center;padding-top:calc(8px + var(--top))}
-main{flex:1;padding:calc(14px + var(--top)) 16px calc(84px + var(--bot));min-width:0}
-.notice~.frame main{padding-top:14px}
+.notice{background:var(--ink);color:#fff;padding:8px 16px;font-size:13px;text-align:center;padding-top:calc(8px + var(--top))}
+main{flex:1;padding:calc(12px + var(--top)) 16px calc(84px + var(--bot));min-width:0}
+.notice~.frame main{padding-top:12px}
 .frame{flex:1;display:flex;flex-direction:column;min-width:0}
-nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding:5px 6px max(5px,calc(var(--bot) - 20px))}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:600;color:var(--soft);min-height:48px}
-nav button[aria-current=page]{color:var(--ink);background:var(--enamel)}
-nav svg{width:24px;height:24px}
-.head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.head h1{flex:1;min-width:0}
-.btn{background:var(--ink);color:#fff;font-weight:600;border-radius:12px;padding:10px 16px;min-height:44px}
-.btn.plain{background:var(--enamel2);color:var(--ink)}
-.btn.danger{background:none;color:var(--danger)}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid #c6d0ce;padding:4px 4px max(4px,calc(var(--bot) - 20px))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;font-size:11px;font-weight:500;color:#6d7e7b;min-height:48px;min-width:0}
+nav button[aria-current=page]{color:var(--tint);font-weight:600}
+nav svg{width:25px;height:25px}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.head h1,.head h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--tint);color:#fff;font-weight:600;border-radius:14px;padding:12px 20px;min-height:50px}
+.btn.plain{background:var(--fill);color:var(--tint)}
+.btn.danger{background:var(--fill);color:var(--danger)}
 .btn.wide{width:100%}
-.btn:disabled{opacity:.5}
-.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--enamel2);flex:none}
-.icon svg{width:22px;height:22px}
-.seg{display:inline-flex;background:var(--enamel2);border-radius:12px;padding:3px}
-.seg button{padding:7px 14px;border-radius:9px;font-weight:600;font-size:15px;min-height:38px}
-.seg [aria-pressed=true]{background:var(--paper)}
-.link{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.btn:disabled{opacity:.45}
+.round{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--tint);flex:none;position:relative}
+.round::after{content:"";position:absolute;inset:-2px}
+.round svg{width:21px;height:21px}
+.pill{height:40px;border-radius:20px;background:var(--paper);color:var(--tint);font-weight:600;font-size:15px;padding:0 13px;white-space:nowrap}
+.move{display:flex;gap:6px;flex:none}
+.seg{display:flex;flex:1;max-width:340px;background:var(--fill);border-radius:10px;padding:2px}
+.seg button{flex:1;padding:0 6px;border-radius:8px;font-weight:500;font-size:14px;min-height:36px}
+.seg [aria-pressed=true]{background:var(--paper);font-weight:600;box-shadow:0 1px 3px rgba(23,49,46,.14)}
+.text{color:var(--tint);font-weight:500;min-height:44px}
+
+/* Groups of rows */
+.g{margin-bottom:26px}.g:last-child{margin-bottom:0}
+.gh{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 4px;min-height:28px}.gh h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.gh .round{width:34px;height:34px}.gh .round::after{inset:-5px}
+.foot{font-size:13px;line-height:1.4;color:var(--soft);margin:8px 16px 0}
+.rows{background:var(--paper);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;min-height:50px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--line)}
+.row.lead+.row.lead::before{left:52px}
+.row .txt{flex:1;text-align:left;padding:11px 12px 11px 16px;overflow-wrap:anywhere;min-width:0}
+.row.lead .txt{padding-left:0}
+.row b{font-weight:400}.row .sub{display:block;font-size:15px;color:var(--soft);margin-top:1px}
+.row.done b,.row.done span.txt{text-decoration:line-through;color:var(--soft)}
+.row .end{padding-right:14px;display:flex;align-items:center;gap:10px;flex:none;color:var(--soft)}
+.row .chev{width:14px;height:14px;color:#a5b2af}
+.row.act{width:100%;text-align:left;color:var(--tint);padding:0 16px}
+.row.act.red{color:var(--danger)}.row.act.mid{justify-content:center}
+.row .text{padding:0 16px 0 6px;flex:none;display:inline-flex;align-items:center;text-decoration:none}
+.none{color:var(--soft);padding:13px 16px;margin:0}
+.bare{color:var(--soft);padding:4px;margin:0}
+.tick{width:52px;height:50px;display:grid;place-items:center;flex:none}
+.tick i{width:25px;height:25px;border-radius:50%;border:2px solid var(--c,#8fa09d);display:grid;place-items:center}
+.tick svg{width:15px;height:15px;color:var(--t,#fff);opacity:0;stroke-width:3}
+.tick[aria-checked=true] i{background:var(--c,var(--tint));border-color:var(--c,var(--tint))}.tick[aria-checked=true] svg{opacity:1}
+.plus{width:52px;height:50px;display:grid;place-items:center;color:var(--tint);flex:none}.plus svg{width:22px;height:22px}
+.row .x{width:46px;height:50px;color:#a5b2af;display:grid;place-items:center;flex:none}.row .x svg{width:16px;height:16px}
+.cols{display:grid;gap:26px}.cols .g{margin:0}
+.stack{max-width:600px}
 
 /* People */
-.disc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 14px var(--round);flex:none}
-.disc.s{width:18px;height:18px;font-size:10px}
+.disc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:600 14px var(--round);flex:none}
+.disc.s{width:18px;height:18px;font-size:10px}.disc.l{width:40px;height:40px;font-size:18px}
 .discs{display:inline-flex;gap:3px;flex:none}
 .who{display:flex;gap:8px;flex-wrap:wrap}
-.who button{display:flex;align-items:center;gap:7px;padding:5px 14px 5px 6px;border-radius:99px;background:var(--enamel2);font-weight:600;font-size:15px;min-height:40px}
+.who button{display:flex;align-items:center;gap:7px;padding:0 14px 0 6px;border-radius:99px;background:var(--fill);font-weight:500;font-size:15px;min-height:40px}
 .who button:not(:has(.disc)){padding-left:14px}
-.who button[aria-pressed=false]{opacity:.62}
-.who button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--t,#fff)}
+.who button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--t,#fff);font-weight:600}
 .who button[aria-pressed=true] .disc{background:#fff!important;color:var(--ink)!important}
+.filters{margin-bottom:14px}.filters button{background:var(--paper)}
+.star{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:15px;white-space:nowrap;color:var(--ink)}
+.star svg{width:17px;height:17px;fill:#f0b91f;stroke:#f0b91f;stroke-width:1.5}
 
-/* Events: solid blocks in the person's color */
-.ev{display:block;width:100%;text-align:left;background:var(--c,var(--ink));color:var(--t,#fff);border-radius:10px;padding:9px 12px}
-.ev b{display:block;font-weight:650;overflow-wrap:anywhere}
-.ev .sub{font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ev.past{background:none;color:var(--soft);box-shadow:inset 0 0 0 2px var(--c,var(--ink))}
+/* Events */
+.ev{display:block;width:100%;text-align:left;background:var(--c,var(--ink));color:var(--t,#fff);border-radius:12px;padding:10px 14px}
+.ev b{display:block;font-weight:600;overflow-wrap:anywhere}
+.ev .sub{font-size:15px;display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
+.ev.past{background:color-mix(in srgb,var(--c,var(--ink)) 13%,#fff);color:var(--soft)}
 .agenda{display:grid;gap:8px}
-.none{color:var(--soft);padding:6px 0}
 
 /* Today */
-.board{display:grid;gap:22px}
-.sheet{background:var(--paper);border-radius:16px;padding:20px 18px 18px}
-.dayhead{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.num{font:800 104px/.86 var(--round);letter-spacing:-.05em;font-variant-numeric:lining-nums}
-.dayhead h1{font-size:26px}
-.clock{font:700 26px/1 var(--round);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.next{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.next h2{font-size:16px;margin-bottom:8px}
-.side{display:grid;gap:22px;align-content:start}
-.side h2{margin-bottom:8px}
-
-/* Rows for chores and lists */
-.rows{background:var(--paper);border-radius:12px;overflow:hidden}
-.row{display:flex;align-items:center;min-height:50px;border-bottom:1px solid var(--enamel)}
-.row:last-child{border-bottom:0}
-.tick{width:50px;height:50px;display:grid;place-items:center;flex:none}
-.tick i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--c,var(--ink));display:grid;place-items:center}
-.tick svg{width:16px;height:16px;color:var(--t,#fff);opacity:0}
-.tick[aria-checked=true] i{background:var(--c,var(--ink))}.tick[aria-checked=true] svg{opacity:1}
-.row .txt{flex:1;text-align:left;padding:10px 12px 10px 0;overflow-wrap:anywhere;min-width:0}
-.row.done .txt b,.row.done span.txt{text-decoration:line-through;color:var(--soft)}
-.row b{font-weight:600}
-.row .x{width:44px;height:50px;color:var(--soft);display:grid;place-items:center;flex:none}.row .x svg{width:18px;height:18px}
-.add{display:flex;gap:8px;margin-bottom:10px}
-.add input{flex:1;min-width:0}
-input,select,textarea{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;font-size:16px}
-input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0}
-.cols{display:grid;gap:22px}
-.colhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:44px}.colhead h2{flex:1}
+.board{display:grid;gap:26px}
+.sheet{background:var(--paper);border-radius:20px;padding:18px}
+.num{font:700 92px/.86 var(--round);letter-spacing:-.05em}
+.dayhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.dayhead>div:nth-child(2){flex:1;min-width:0}.dayhead h1{font-size:26px}
+.dayhead .round{background:var(--bg);align-self:flex-start}
+.clock{font:600 26px/1 var(--round);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet .bare{padding:0}
+.next{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.next h2{margin-bottom:10px}
 
 /* Calendar */
-.move{display:flex;gap:6px}
-.filters{margin-bottom:14px}
-.month{background:var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.dow{background:var(--enamel);text-align:center;font-size:13px;font-weight:600;padding:6px 0;color:var(--soft)}
-.cell{background:var(--paper);min-height:54px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0}
-.cell.out{background:#eef4f2}.cell.out .n{color:var(--soft)}
-.cell .n{font:700 15px var(--round);width:28px;height:28px;display:grid;place-items:center;border-radius:50%;align-self:center}
-.cell.today .n{background:var(--ink);color:#fff}
-.cell.sel{box-shadow:inset 0 0 0 2.5px var(--ink)}
-.dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--ink))}
-.chip{display:none;background:var(--c,var(--ink));color:var(--t,#fff);border-radius:5px;padding:2px 6px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.more{display:none;font-size:12px;color:var(--soft);padding-left:4px}
-.picked{margin-top:18px}.picked h2{margin-bottom:10px}
-.week{display:grid;gap:14px}
-.wd{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
-.wd>button{align-self:start;text-align:center;border-radius:12px;padding:6px 0;font-size:13px;font-weight:600;color:var(--soft)}
-.wd>button strong{display:block;font:800 24px/1 var(--round);color:var(--ink)}
-.wd.today>button{background:var(--ink);color:#fff}.wd.today>button strong{color:#fff}
-.time{position:relative;background:var(--paper);border-radius:12px;overflow:hidden}
-.hr{height:56px;border-top:1px solid var(--enamel);font-size:12px;color:var(--soft);padding:3px 8px}
-.hr:first-child{border-top:0}
-.slot{position:absolute;overflow:hidden;padding:4px 8px;border-radius:8px;font-size:14px;line-height:1.25;border:1.5px solid var(--paper)}
-.nowline{position:absolute;left:52px;right:0;height:2px;background:var(--danger);z-index:2}
+.month{background:var(--paper);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-radius:14px;overflow:hidden;padding-bottom:4px}
+.dow{text-align:center;font-size:12px;font-weight:600;padding:10px 0 6px;color:var(--soft)}.dow span{display:none}
+.cell{min-height:54px;padding:6px 2px 4px;display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:0;border-top:1px solid var(--line)}
+.cell .n{font-size:18px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;align-self:center}
+.cell.out .n{color:#9aa9a6}
+.cell.sel .n{background:var(--fill);font-weight:600}
+.cell.today .n{color:var(--tint);font-weight:700}.cell.today.sel .n{background:var(--tint);color:#fff}
+.dots{display:flex;gap:3px;justify-content:center;min-height:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--ink))}
+.cell.out .dots,.cell.out .chip{opacity:.45}
+.chip,.more{display:none}
+.chip{background:var(--c,var(--ink));color:var(--t,#fff);border-radius:5px;padding:2px 6px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.more{font-size:12px;color:var(--soft);padding-left:6px;text-align:left}
+.picked{margin-top:24px}.picked h2{margin:0 4px 10px}
+.week{display:grid;gap:16px}
+.wd,.meal{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px}
+.meal{margin-bottom:14px}
+.dd{align-self:start;text-align:center;border-radius:12px;padding:6px 0;font-size:12px;font-weight:600;color:var(--soft)}
+.dd strong{display:block;font:600 23px/1.05 var(--round);color:var(--ink)}
+.today>.dd{background:var(--tint);color:#fff}.today>.dd strong{color:#fff}
+.wd .bare{padding:14px 4px}
+.time{position:relative;background:var(--paper);border-radius:14px;overflow:hidden}
+.hr{height:56px;border-top:1px solid var(--line);font-size:12px;color:var(--soft);padding:4px 10px}.hr:first-child{border-top:0}
+.slot{position:absolute;overflow:hidden;padding:4px 9px;border-radius:8px;font-size:14px;line-height:1.25;border:1px solid var(--paper)}
+.nowline{position:absolute;left:56px;right:0;height:2px;background:var(--danger);z-index:2}
+.nowline::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
 .allday{display:grid;gap:6px;margin-bottom:10px}
 
-/* Sheets and forms */
-dialog{border:0;padding:0;background:var(--enamel);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:rgba(12,28,26,.5)}
-dialog form,.pane{padding:18px 18px calc(20px + var(--bot));display:grid;gap:16px}
-.dh{display:flex;align-items:center;gap:10px}.dh h2{flex:1;font-size:22px}
-label,.lab{display:grid;gap:5px;font-weight:600;font-size:15px;min-width:0}
-fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.switch:has(.small){padding:8px 0}
-.switch input{appearance:none;-webkit-appearance:none;width:52px;height:32px;min-height:0;border-radius:99px;background:#9fb1ad;border:0;padding:0;position:relative;flex:none;transition:background .15s}
-.switch input::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
-.switch input:checked{background:var(--ink)}.switch input:checked::after{left:23px}
-.days{display:flex;gap:5px}.days button{flex:1;height:44px;border-radius:10px;background:var(--enamel2);font-weight:700;min-width:0}
-.days [aria-pressed=true]{background:var(--ink);color:#fff}
-.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
-.colors button{width:46px;height:46px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font:700 17px var(--round);max-width:100%}
-.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--enamel),0 0 0 6px var(--ink)}
-.colors button:disabled{opacity:.38}
-.err{color:var(--danger);font-weight:600}
-.person{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--enamel);background:var(--paper);width:100%;text-align:left;min-height:60px}
-.person>div{flex:1;min-width:0}.person .disc{width:38px;height:38px;font-size:18px}
-.gate{max-width:430px;margin:0 auto;padding:calc(48px + var(--top)) 20px 40px;display:grid;gap:18px;width:100%}
-.gate form{display:grid;gap:14px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + var(--bot));background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;gap:14px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
-#toast:popover-open{display:flex}
-#toast button{font-weight:700;text-decoration:underline;min-height:34px}
-#dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:700 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
+/* Sheets */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:min(92dvh,calc(100dvh - 20px - var(--top)));overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(12,28,26,.42)}
+.bar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,auto) minmax(64px,1fr);align-items:center;gap:8px;padding:8px 16px;background:var(--bg)}
+.bar h2{font-size:17px;font-weight:600;letter-spacing:0;text-align:center;overflow-wrap:anywhere}
+.bar button{min-height:44px;color:var(--tint);justify-self:start}
+.bar .done{font-weight:600;justify-self:end}.bar .done:disabled{opacity:.4}
+.body{padding:8px 16px calc(24px + var(--bot))}
+.body .g{margin-bottom:22px}
+.lead-in{text-align:center;color:var(--soft);margin:0 8px 18px;font-size:15px}
+.f{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;position:relative}
+.f+.f::before,.f+.row::before,.row+.f::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--line)}
+.f>span:first-child{flex:none}
+.f input:not([type=checkbox]),.f select,.f textarea{border:0;background:none;outline:0;border-radius:0;flex:1;min-width:0;min-height:48px;padding:0;-webkit-appearance:none;appearance:none}
+.f>span:first-child~input:not([type=checkbox]),.f select{text-align:right;color:var(--soft)}
+.f select{text-align-last:right;padding-right:20px;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a9a97' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right center/10px 16px}
+.f textarea{padding:13px 0;resize:none;display:block;line-height:1.35}
+.f:focus-within{background:#f8faf9}
+::placeholder{color:#8a9a97;opacity:1}
+.f .dt{display:flex;gap:6px;margin-left:auto}
+.f .dt input{flex:0 1 auto;width:auto;min-height:36px;height:36px;background:var(--bg);border-radius:8px;padding:0 10px;text-align:center;color:var(--ink);font-size:16px}
+.f input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.f .dt input{position:relative}
+.f .dt input::-webkit-date-and-time-value{text-align:center}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:99px;background:#d3dcda;border:0;margin:0 0 0 auto;position:relative;flex:none;transition:background .18s}
+input[type=checkbox]::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .18s;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked::after{left:22px}
+.pad{padding:12px 16px}.pad+.f::before{left:16px}
+.pin{-webkit-text-security:disc;letter-spacing:.3em}
+.days{display:flex;gap:6px}.days button{flex:1;aspect-ratio:1;max-height:44px;min-height:38px;border-radius:50%;background:var(--fill);font-weight:600;font-size:15px;min-width:0;max-width:44px;margin:auto}
+.days [aria-pressed=true]{background:var(--tint);color:#fff}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 8px;justify-items:center;padding:6px 0}
+.colors button{width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font:600 16px var(--round)}
+.colors svg{width:20px}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 5.5px var(--c)}
+.colors button:disabled{opacity:.3}
+.err{color:var(--danger);font-size:15px;margin:0 16px 16px}
+.err:empty{display:none}
+.acts{display:grid;gap:10px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;padding:12px 16px}
+.thumbs div{position:relative;aspect-ratio:1}.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.thumbs button{position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:start end;padding:5px}
+.thumbs button span{width:22px;height:22px;border-radius:50%;background:rgba(23,49,46,.78);color:#fff;display:grid;place-items:center}.thumbs svg{width:12px;height:12px}
+.file{position:relative;cursor:pointer}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.file:focus-within{outline:3px solid var(--tint);outline-offset:-3px}
 
-/* Meals, stars, photos */
-.meal{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;margin-bottom:12px}
-.meal .d{text-align:center;font-size:13px;font-weight:600;color:var(--soft);border-radius:12px;padding:6px 0;align-self:start}
-.meal .d strong{display:block;font:800 24px/1 var(--round);color:var(--ink)}
-.meal.today .d{background:var(--ink);color:#fff}.meal.today .d strong{color:#fff}
-.row .link{padding:0 14px;display:inline-flex;align-items:center;flex:none}
-.row .plan{color:var(--soft);font-weight:600}
-.star{display:inline-flex;align-items:center;gap:3px;font-weight:700;white-space:nowrap}
-.star svg{width:17px;height:17px;fill:#f2c230;stroke:#8a6a00;stroke-width:1.5}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:10px 0}
-.thumbs div{position:relative;aspect-ratio:1}.thumbs img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
-.thumbs button{position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:start end;padding:4px}
-.thumbs button span{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}.thumbs svg{width:14px;height:14px}
-.pin{-webkit-text-security:disc;letter-spacing:.35em;font-weight:700}
-.file{position:relative;display:inline-flex;align-items:center}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.file:focus-within{outline:3px solid var(--ink);outline-offset:2px}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* Welcome */
+.gate{max-width:440px;margin:0 auto;padding:calc(56px + var(--top)) 20px 40px;width:100%;text-align:center}
+.gate .logo{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 18px}
+.gate h1{margin-bottom:8px}.gate>p{color:var(--soft);margin:0 0 26px}
+.gate .rows{text-align:left;margin-bottom:10px}.gate .foot{text-align:left;margin-bottom:18px}
+.gate .acts{margin-top:18px}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + var(--bot));background:var(--ink);color:#fff;border-radius:99px;padding:11px 20px;font-size:15px;font-weight:500;gap:16px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
+#toast:popover-open{display:flex}
+#toast button{font-weight:600;color:#9fe0d4;min-height:24px;position:relative}#toast button::after{content:"";position:absolute;inset:-12px}
+#dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:600 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
 #show{position:fixed;inset:0;z-index:80;background:#0c1615;overflow:hidden;cursor:pointer}
 #show .pic{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
 #show .pic.on{opacity:1}
 #show .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #show .pic img:first-child{object-fit:cover;filter:blur(24px) brightness(.6);transform:scale(1.15)}
-#show .cap{position:absolute;left:28px;bottom:calc(24px + var(--bot));color:#fff;background:rgba(12,22,21,.72);border-radius:16px;padding:12px 18px;font-size:19px;max-width:calc(100% - 56px)}
-#show .cap strong{display:block;font:700 44px/1.05 var(--round);font-variant-numeric:tabular-nums}
+#show .cap{position:absolute;left:28px;bottom:calc(24px + var(--bot));color:#fff;background:rgba(12,22,21,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px;padding:14px 20px;font-size:19px;max-width:calc(100% - 56px)}
+#show .cap strong{display:block;font:600 46px/1.05 var(--round);font-variant-numeric:tabular-nums}
 
 @media(min-width:760px){
   .frame{flex-direction:row}
-  nav{position:sticky;top:0;height:100dvh;flex-direction:column;width:96px;border-top:0;border-right:1px solid var(--line);padding:calc(16px + var(--top)) 8px;gap:6px;justify-content:flex-start;flex:none}
-  nav button{flex:none;padding:10px 0;font-size:13px}
-  main{padding:calc(22px + var(--top)) 26px calc(26px + var(--bot))}
-  .notice~.frame main{padding-top:22px}
-  .cols{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
-  dialog{width:520px;margin:auto;border-radius:20px}
-  #toast{bottom:26px}
-  .cell{min-height:calc((100dvh - 250px)/6);padding:5px}.cell .n{align-self:flex-start}
+  nav{position:sticky;top:0;height:100dvh;flex-direction:column;width:94px;border-top:0;border-right:.5px solid #c6d0ce;padding:calc(16px + var(--top)) 6px;gap:8px;justify-content:flex-start;flex:none}
+  nav button{flex:none;padding:9px 0;font-size:12px}
+  main{padding:calc(24px + var(--top)) 28px calc(28px + var(--bot))}
+  .notice~.frame main{padding-top:24px}
+  .cols{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+  dialog{width:540px;margin:auto;border-radius:22px;max-height:86dvh}
+  #toast{bottom:28px}
+  .dow{text-align:left;padding-left:12px;font-size:13px}.dow span{display:inline}
+  .cell{min-height:calc((100dvh - 262px)/6);padding:5px;border-left:1px solid var(--line)}.cell:nth-child(7n+1){border-left:0}
+  .cell .n{align-self:flex-start;font-size:16px;width:30px;height:30px}
   .dots{display:none}.chip,.more{display:block}
   .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-  .wd{grid-template-columns:minmax(0,1fr);align-content:start}
-  .week .ev{padding:7px 9px;font-size:15px}
+  .wd{grid-template-columns:minmax(0,1fr);align-content:start}.wd .bare{text-align:center}
+  .week .ev{padding:8px 10px;font-size:15px}.week .ev .sub{font-size:13px}
 }
 @media(min-width:960px){
-  .board{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
-  .sheet{min-height:calc(100dvh - 60px)}
-  .num{font-size:150px}.dayhead h1{font-size:36px}.clock{font-size:34px}
-  .board .ev{padding:12px 16px;font-size:19px}.board .ev .sub{font-size:16px}
+  .board{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+  .sheet{min-height:calc(100dvh - 60px);padding:26px}
+  .num{font-size:140px}.dayhead h1{font-size:36px}.clock{font-size:34px}
+  .sheet .ev{padding:13px 18px;font-size:19px}.sheet .ev .sub{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -278,15 +307,6 @@ function onDay(events, s) {
   const key = o => (o.ev.allDay || !o.first) ? "" : o.ev.start;
   return out.sort((a, b) => key(a).localeCompare(key(b)) || a.ev.title.localeCompare(b.ev.title));
 }
-function repeatText(r) {
-  if (!r) return "";
-  const until = r.until ? ` until ${fmt(r.until, { month: "short", day: "numeric" })}` : "";
-  if (r.freq === "weekly") {
-    const d = (r.days || []).map(x => DAYS[x].slice(0, 3)).join(", ");
-    return (r.every === 2 ? "Every 2 weeks" : "Every week") + (d ? " on " + d : "") + until;
-  }
-  return { daily: "Every day", monthly: "Every month", yearly: "Every year" }[r.freq] + until;
-}
 const choreDue = (c, s) => c.freq === "once"
   ? (Object.keys(c.done || {}).length ? !!c.done[s] : c.date <= s)
   : c.date <= s && (c.freq === "daily" || (c.days || []).includes(dow(s)));
@@ -322,16 +342,16 @@ function demoStore() {
   people[P] = { name: "Alex", color: randomColor(people), uid: "me", order: 0 };
   people[A] = { name: "Jordan", color: randomColor(people), uid: null, order: 1 };
   people.kid = { name: "Riley", color: randomColor(people), uid: null, order: 2, kid: true, lunch: "elementary-schools" };
-  S.family = { id: "demo", name: "Our family", people, members: { me: P } };
+  S.family = { id: "demo", name: "Our Family", people, members: { me: P } };
   S.user = { uid: "me", email: "preview" };
   const e = (title, off, start, end, who, more = {}) => ({ id: newId(), title, date: addDays(t, off), endDate: addDays(t, off), allDay: !start, start: start || "", end: end || "", people: who, repeat: null, except: [], location: "", notes: "", ...more });
-  S.events = [e("Coffee with Sam", 0, "09:00", "10:00", [A], { location: "Corner Cafe" }), e("Farmers market", 0, "10:30", "12:00", []), e("Haircut", 0, "15:00", "15:45", [P]), e("Dinner reservation", 0, "18:30", "20:30", [P, A], { location: "Downtown" }),
-    e("Trash and recycling", 1, "", "", [P], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 1))], until: null } }), e("Yoga", 2, "17:30", "18:30", [A], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 2))], until: null } }), e("Dentist", 3, "08:15", "09:00", [P]), e("Weekend away", 5, "", "", [], { endDate: addDays(t, 7) })];
-  S.lists = [{ id: "g", name: "Groceries", order: 0 }, { id: "d", name: "To-dos", order: 1 }];
-  S.items = [["g", "Bread flour"], ["g", "Eggs"], ["g", "Olive oil"], ["g", "Coffee"], ["d", "Renew car registration"], ["d", "Book campsite"]].map(([listId, text], i) => ({ id: newId(), listId, text, done: i === 3, at: i }));
-  S.chores = [{ title: "Unload dishwasher", pid: P, freq: "daily", days: [], stars: 2 }, { title: "Water plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe counters", pid: A, freq: "daily", days: [], stars: 1 }, { title: "Feed the dog", pid: "kid", freq: "daily", days: [], stars: 1 }, { title: "Change air filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
-  S.meals = [{ id: t + "_dinner", date: t, slot: "dinner", title: "Sheet-pan chicken", link: "", items: ["Chicken thighs", "Broccoli", "Lemons"], added: false }, { id: addDays(t, 1) + "_dinner", date: addDays(t, 1), slot: "dinner", title: "Homemade pizza", link: "", items: ["Mozzarella", "Basil"], added: false }];
-  S.rewards = [{ id: newId(), title: "Pick the movie", cost: 5 }, { id: newId(), title: "Sleep in on Saturday", cost: 10 }];
+  S.events = [e("Coffee with Sam", 0, "09:00", "10:00", [A], { location: "Corner Cafe" }), e("Farmers Market", 0, "10:30", "12:00", []), e("Haircut", 0, "15:00", "15:45", [P]), e("Dinner Reservation", 0, "18:30", "20:30", [P, A], { location: "Downtown" }),
+    e("Trash and Recycling", 1, "", "", [P], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 1))], until: null } }), e("Yoga", 2, "17:30", "18:30", [A], { repeat: { freq: "weekly", every: 1, days: [dow(addDays(t, 2))], until: null } }), e("Dentist", 3, "08:15", "09:00", [P]), e("Weekend Away", 5, "", "", [], { endDate: addDays(t, 7) })];
+  S.lists = [{ id: "g", name: "Groceries", order: 0 }, { id: "d", name: "To Do", order: 1 }];
+  S.items = [["g", "Bread Flour"], ["g", "Eggs"], ["g", "Olive Oil"], ["g", "Coffee"], ["d", "Renew Car Registration"], ["d", "Book Campsite"]].map(([listId, text], i) => ({ id: newId(), listId, text, done: i === 3, at: i }));
+  S.chores = [{ title: "Unload Dishwasher", pid: P, freq: "daily", days: [], stars: 2 }, { title: "Water Plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe Counters", pid: A, freq: "daily", days: [], stars: 1 }, { title: "Feed the Dog", pid: "kid", freq: "daily", days: [], stars: 1 }, { title: "Change Air Filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
+  S.meals = [{ id: t + "_dinner", date: t, slot: "dinner", title: "Sheet-Pan Chicken", link: "", items: ["Chicken Thighs", "Broccoli", "Lemons"], added: false }, { id: addDays(t, 1) + "_dinner", date: addDays(t, 1), slot: "dinner", title: "Homemade Pizza", link: "", items: ["Mozzarella", "Basil"], added: false }];
+  S.rewards = [{ id: newId(), title: "Pick the Movie", cost: 5 }, { id: newId(), title: "Sleep in on Saturday", cost: 10 }];
   S.wallets = [{ id: P, base: 7, log: {} }, { id: A, base: 11, log: {} }];
   const pics = {};
   S.mode = "app";
@@ -347,7 +367,7 @@ function demoStore() {
     async photo(id) { return pics[id]; }, async delPhoto(id) { this.del("photos", id); }, async fold() {},
     async people(fn) { const n = structuredClone(S.family.people); fn(n); S.family.people = n; again(); },
     async rename(name) { S.family.name = name; again(); },
-    async invite() { throw new Error("Invite links work once the app is connected to Firebase."); },
+    async invite() { throw new Error("Invitations are available after you sign in."); },
   };
 }
 
@@ -364,12 +384,12 @@ async function firebaseStore(cfg) {
   const famRef = () => ref("families", fid);
   const conv = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === DEL ? F.deleteField() : v]));
   const deep = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === DEL ? F.deleteField() : v && typeof v === "object" && !Array.isArray(v) ? deep(v) : v]));
-  const fail = e => { console.error(e); toast(e.code === "permission-denied" ? "Not saved. Check the database rules in Firebase." : "Not saved. " + e.message); };
+  const fail = e => { console.error(e); toast(e.code === "permission-denied" ? "Your change couldn't be saved. You may not have permission." : "Your change couldn't be saved. Try again."); };
   const stop = () => { stops.forEach(f => f()); stops = []; };
 
   function open(id) {
     stop(); fid = id; S.mode = "loading"; render();
-    const lost = e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); };
+    const lost = e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); };
     stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); planAlerts(); findPush();
       if (!S.family.tz && S.family.members?.[S.user?.uid] && !zoned) { zoned = true; F.updateDoc(famRef(), { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York" }).catch(console.error); } }, lost));
     const take = (k, q) => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); };
@@ -381,7 +401,7 @@ async function firebaseStore(cfg) {
   async function route() {
     const code = joinCode();
     const me = await F.getDoc(ref("users", S.user.uid));
-    if (me.exists() && me.data().family) { if (code) { setJoin(null); toast("This account already has a profile."); } return open(me.data().family); }
+    if (me.exists() && me.data().family) { if (code) { setJoin(null); toast("You've already joined a family."); } return open(me.data().family); }
     if (code) {
       const inv = await F.getDoc(ref("invites", code));
       if (inv.exists() && inv.data().expires.toMillis() > Date.now()) { S.invite = { code, ...inv.data() }; S.mode = "claim"; return render(); }
@@ -389,7 +409,7 @@ async function firebaseStore(cfg) {
     }
     S.mode = "create"; render();
   }
-  const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Firebase refused access. Check that the database rules were published." : e.message; render(); });
+  const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); });
 
   U.onAuthStateChanged(auth, u => {
     stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; S.live = false; S.sent = null; pushChecked = false; KINDS.forEach(k => S[k] = []);
@@ -418,7 +438,7 @@ async function firebaseStore(cfg) {
       await b.commit();
       const c = F.writeBatch(db);
       c.set(ref("families", id, "lists", newId()), { name: "Groceries", order: 0 });
-      c.set(ref("families", id, "lists", newId()), { name: "To-dos", order: 1 });
+      c.set(ref("families", id, "lists", newId()), { name: "To Do", order: 1 });
       await c.commit();
       open(id);
     },
@@ -485,7 +505,7 @@ function shop(meals) {
 /* ============ School lunch ============
    The district's public Nutrislice menu, fetched by docket-push because the school's site
    doesn't let other websites read it directly. */
-const SCHOOLS = { "elementary-schools": "Hillsborough elementary schools", "k-8-schools": "Hillsborough K-8 schools", "middle-schools": "Hillsborough middle schools", "high-schools": "Hillsborough high schools" };
+const SCHOOLS = { "elementary-schools": "Hillsborough Elementary", "k-8-schools": "Hillsborough K-8", "middle-schools": "Hillsborough Middle", "high-schools": "Hillsborough High" };
 const lunches = {}, lunchBusy = {};
 const monday = s => addDays(s, dow(s) === 0 ? -6 : 1 - dow(s));
 const eaters = () => persons().filter(p => p.kid && SCHOOLS[p.lunch]);
@@ -513,16 +533,16 @@ function lunchOn(p, s) {
 }
 function lunchRow(p, s, when = "") {
   const m = lunchOn(p, s); if (!m || (!m.items.length && !m.note)) return "";
-  return `<div class="row"><span class="txt" style="padding-left:14px"><b>${esc(p.name)}'s school lunch${when}</b><div class="soft small">${m.items.length ? m.items.map(esc).join("<br>") : esc(m.note)}</div></span><span style="padding-right:12px">${disc(p)}</span></div>`;
+  return `<div class="row"><span class="txt"><b>${esc(p.name)}'s School Lunch${when}</b><span class="sub">${m.items.length ? m.items.map(esc).join("<br>") : esc(m.note)}</span></span></div>`;
 }
 /* Until 1 PM show today's lunch, then the next school day if it's tomorrow */
-const lunchNow = () => { const late = nowHM() >= "13:00", s = late ? addDays(today(), 1) : today(); return eaters().map(p => lunchRow(p, s, late ? " tomorrow" : "")).join(""); };
+const lunchNow = () => { const late = nowHM() >= "13:00", s = late ? addDays(today(), 1) : today(); return eaters().map(p => lunchRow(p, s, late ? " Tomorrow" : "")).join(""); };
 
 /* ============ Reminders ============
    Alerts are sent by a small Cloudflare Worker (docket-push), like Crumb's.
    Whoever has Docket open keeps the family's upcoming alerts up to date there. */
 const PUSH_URL = "https://docket-push.phil-crumb.workers.dev", AHEAD = 60;
-const REMIND = { timed: [["", "No reminder"], ["0", "When it starts"], ["10", "10 minutes before"], ["30", "30 minutes before"], ["60", "1 hour before"], ["120", "2 hours before"], ["1440", "1 day before"]], day: [["", "No reminder"], ["-480", "That day at 8 AM"], ["360", "The day before at 6 PM"]] };
+const REMIND = { timed: [["", "None"], ["0", "At Time of Event"], ["10", "10 Minutes Before"], ["30", "30 Minutes Before"], ["60", "1 Hour Before"], ["120", "2 Hours Before"], ["1440", "1 Day Before"]], day: [["", "None"], ["-480", "Day of Event (8 AM)"], ["360", "1 Day Before (6 PM)"]] };
 const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const pushIsOn = () => canPush() && Notification.permission === "granted" && !!local.get("fc-dev");
 
@@ -555,8 +575,8 @@ function buildAlerts(events, family, now) {
 async function pushApi(path, body) {
   const text = JSON.stringify({ family: S.family.id, ...body });
   let res; try { res = await fetch(PUSH_URL + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await store.token() }, body: text, keepalive: text.length < 60000 }); }
-  catch { throw new Error("Couldn't reach the alert service. Check your internet connection."); }
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The alert service had a problem.");
+  catch { throw new Error("Docket couldn't connect. Check your internet connection."); }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong. Try again later.");
 }
 /* Send the family's upcoming alerts, shortly after anything changes */
 let planT = 0, planning = false, keyAt = 0;
@@ -578,7 +598,7 @@ async function findPush() {
 }
 const register = sub => pushApi("/device", { device: local.get("fc-dev"), sub: sub.toJSON(), shared: shared() });
 async function pushOn() {
-  if (await Notification.requestPermission() !== "granted") throw new Error("Notifications weren't allowed. You can change that in the Settings app, under Notifications.");
+  if (await Notification.requestPermission() !== "granted") throw new Error("Notifications are off for Docket. You can turn them on in Settings > Notifications.");
   const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(S.pushKey.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
   let sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe();
   sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
@@ -603,7 +623,7 @@ async function pushCheck() {
 const MAXPHOTOS = 60;
 async function shrink(file) {
   const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error("That photo couldn't be opened."); }
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error("This photo couldn't be opened."); }
   const draw = (max, q) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q); };
   let data = "", max = 1800, q = .82; do { data = draw(max, q); max *= .85; q -= .04; } while (data.length > 900000 && max > 500);
   const thumb = draw(200, .7); URL.revokeObjectURL(url); return { data, thumb };
@@ -653,19 +673,29 @@ function render() {
   for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
+const VERSION = "2.2";
+const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
-  return `${store.demo ? '<div class="notice">Preview with sample data. Nothing here is saved.</div>' : ""}
+  return `${store.demo ? '<div class="notice">Preview with sample data. Changes aren\'t saved.</div>' : ""}
   <div class="frame"><nav aria-label="Main">${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${V.tab === k ? 'aria-current="page"' : ""}>${ico(k)}${l}</button>`).join("")}</nav>
   <main>${{ today: vToday, calendar: vCalendar, meals: vMeals, lists: vLists, chores: vChores, family: vFamily }[V.tab]()}</main></div>`;
 }
+/* Building blocks: a titled group of rows with an optional footnote */
+const group = (rows, { title = "", side = "", foot = "" } = {}) => `<section class="g">${title ? `<div class="gh"><h2>${title}</h2>${side}</div>` : ""}<div class="rows">${rows}</div>${foot ? `<p class="foot">${foot}</p>` : ""}</section>`;
+const plusBtn = (a, label, v = "") => `<button class="round" data-a="${a}" data-v="${v}" aria-label="${label}">${ico("plus")}</button>`;
+const empty = t => `<p class="none">${t}</p>`;
+const chev = ico("right").replace("<svg", '<svg class="chev"');
+const actRow = (a, label, cls = "", id = "") => `<button type="button" class="row act ${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+const span = (a, b) => { const x = t12(a), y = t12(b); return a === b ? x : (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + " – " + y; };
+
 const evBlock = (o, s) => {
   const e = o.ev, w = evPeople(e);
-  const time = e.allDay ? "All day" : !o.first ? (o.last ? "Until " + t12(e.end) : "All day") : t12(e.start) + (e.end ? " to " + t12(e.end) : "");
+  const time = e.allDay ? "All Day" : !o.first ? (o.last ? "Until " + t12(e.end) : "All Day") : e.end ? span(e.start, e.end) : t12(e.start);
   const past = s < today() || (s === today() && !e.allDay && o.last && (e.end || e.start) <= nowHM());
   return `<button class="ev ${past ? "past" : ""}" style="${evTint(e)}" data-a="event" data-id="${e.id}" data-v="${o.start}"><b>${esc(e.title)}</b><span class="sub">${time}${e.location ? `<span>${esc(e.location)}</span>` : ""}${w.length > 1 ? `<span class="discs">${w.map(p => disc(p, "s")).join("")}</span>` : ""}</span></button>`;
 };
-const agenda = (list, s, none) => list.length ? `<div class="agenda">${list.map(o => evBlock(o, s)).join("")}</div>` : `<p class="none">${none}</p>`;
+const agenda = (list, s) => list.length ? `<div class="agenda">${list.map(o => evBlock(o, s)).join("")}</div>` : '<p class="bare">No Events</p>';
 const tick = (on, a, id, label, style = "", v = "") => `<button class="tick" role="checkbox" aria-checked="${on}" aria-label="${esc(label)}" data-a="${a}" data-id="${id}" data-v="${v}" style="${style}"><i>${ico("check")}</i></button>`;
 
 function vToday() {
@@ -673,205 +703,224 @@ function vToday() {
   const due = S.chores.filter(c => choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
   const list = lists()[0], meals = mealsOn(t);
   return `<div class="board"><section class="sheet">
-    <div class="dayhead"><div class="num">${utc(t).getUTCDate()}</div><div><h1>${fmt(t, { weekday: "long" })}</h1><span class="soft">${fmt(t, { month: "long", year: "numeric" })}</span>${wall() ? `<div class="clock" id="clock">${t12(nowHM())}</div>` : ""}</div></div>
-    ${agenda(ev, t, "Nothing planned today.")}
-    <button class="link" data-a="newEvent" data-v="${t}">Add an event</button>
-    <div class="next"><h2>Tomorrow</h2>${agenda(nx, tm, "Nothing planned yet.")}</div></section>
-  <div class="side"><section><h2>Meals today</h2><div class="rows">${meals.map(m => mealRow(m)).join("")}${meals.some(m => m.slot === "dinner") ? "" : planRow(t)}${lunchNow()}</div></section><section><h2>Chores today</h2>${due.length ? `<div class="rows">${due.map(c => choreRow(c, t)).join("")}</div>` : '<p class="none">No chores due today.</p>'}</section>
-  ${list ? `<section><h2>${esc(list.name)}</h2>${listBody(list, 8)}</section>` : ""}</div></div>`;
+    <div class="dayhead"><div class="num">${utc(t).getUTCDate()}</div><div><h1>${fmt(t, { weekday: "long" })}</h1><span class="soft">${fmt(t, { month: "long", year: "numeric" })}</span>${wall() ? `<div class="clock" id="clock">${t12(nowHM())}</div>` : ""}</div>${plusBtn("newEvent", "Add Event", t)}</div>
+    ${agenda(ev, t)}
+    <div class="next"><h2>Tomorrow</h2>${agenda(nx, tm)}</div></section>
+  <div class="side">${group(meals.map(mealRow).join("") + (meals.some(m => m.slot === "dinner") ? "" : planRow(t)) + lunchNow(), { title: "Meals" })}
+  ${group(due.length ? due.map(c => choreRow(c, t)).join("") : empty("No Chores Today"), { title: "Chores" })}
+  ${list ? listGroup(list, 8) : ""}</div></div>`;
 }
-const mealRow = m => `<div class="row"><button class="txt" style="padding-left:14px" data-a="meal" data-id="${m.id}"><b>${esc(m.title)}</b><div class="soft small">${slotName(m.slot)}</div></button>${safeLink(m.link) ? `<a class="link" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Recipe</a>` : ""}</div>`;
-const planRow = s => `<div class="row"><button class="txt plan" style="padding-left:14px" data-a="newMeal" data-v="${s}">Plan dinner</button></div>`;
+
+/* Meals */
+const mealRow = m => `<div class="row"><button class="txt" data-a="meal" data-id="${m.id}"><b>${esc(m.title)}</b><span class="sub">${slotName(m.slot)}</span></button>${safeLink(m.link) ? `<a class="text" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">Recipe</a>` : ""}</div>`;
+const planRow = s => `<button class="row act" data-a="newMeal" data-v="${s}">Add Dinner</button>`;
 function lunchNote(days) {
   if (!eaters().length || eaters().some(p => days.some(s => lunchOn(p, s)?.items.length))) return "";
   const bad = eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed);
-  return `<p class="none">${bad ? (S.pushKey ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches will show here once docket-push is set up.") : "No school lunch menu is posted for this week."}</p>`;
+  return `<p class="foot">${bad ? (S.pushKey ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches aren't available yet.") : "No school lunch menu has been posted for this week."}</p>`;
 }
+const sm = { month: "short", day: "numeric" };
+const weekSpan = sun => { const sat = addDays(sun, 6); return `${fmt(sun, sm)} – ${sun.slice(0, 7) === sat.slice(0, 7) ? utc(sat).getUTCDate() : fmt(sat, sm)}`; };
 function vMeals() {
-  const sun = addDays(V.week, -dow(V.week)), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(sun, i)), sm = { month: "short", day: "numeric" };
+  const sun = addDays(V.week, -dow(V.week)), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(sun, i));
   const todo = S.meals.filter(m => days.includes(m.date) && m.date >= today() && m.items?.length && !m.added);
-  return `<div class="head"><h1>Meals</h1><button class="btn" data-a="newMeal" data-v="${days.includes(today()) ? today() : sun}">Plan a meal</button></div>
-  <div class="head"><h2 style="flex:1">${fmt(sun, sm)} to ${sun.slice(0, 7) === days[6].slice(0, 7) ? utc(days[6]).getUTCDate() : fmt(days[6], sm)}</h2><div class="move"><button class="icon" data-a="mealWeek" data-v="-7" aria-label="Previous week">${ico("left")}</button><button class="icon" data-a="mealWeek" data-v="0" style="width:auto;padding:0 12px;font-weight:600">This week</button><button class="icon" data-a="mealWeek" data-v="7" aria-label="Next week">${ico("right")}</button></div></div>
-  ${todo.length ? `<button class="btn plain" style="margin-bottom:16px" data-a="shopWeek">Add this week's ingredients to groceries</button>` : ""}
-  <div style="max-width:680px">${days.map((s, i) => { const m = mealsOn(s); return `<div class="meal ${s === today() ? "today" : ""}"><div class="d">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></div><div class="rows">${m.map(mealRow).join("")}${m.some(x => x.slot === "dinner") ? "" : planRow(s)}${eaters().map(p => lunchRow(p, s)).join("")}</div></div>`; }).join("")}</div>${lunchNote(days)}`;
+  return `<div class="stack"><div class="head"><h1>Meals</h1>${plusBtn("newMeal", "Add Meal", days.includes(today()) ? today() : sun)}</div>
+  <div class="head"><h2>${weekSpan(sun)}</h2><div class="move"><button class="round" data-a="mealWeek" data-v="-7" aria-label="Previous Week">${ico("left")}</button><button class="pill" data-a="mealWeek" data-v="0">This Week</button><button class="round" data-a="mealWeek" data-v="7" aria-label="Next Week">${ico("right")}</button></div></div>
+  ${todo.length ? group(actRow("shopWeek", "Add Ingredients to Groceries")) : ""}
+  ${days.map((s, i) => { const m = mealsOn(s); return `<div class="meal ${s === today() ? "today" : ""}"><div class="dd">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></div><div class="rows">${m.map(mealRow).join("")}${m.some(x => x.slot === "dinner") ? "" : planRow(s)}${eaters().map(p => lunchRow(p, s)).join("")}</div></div>`; }).join("")}${lunchNote(days)}</div>`;
 }
+
+/* Chores and rewards */
 const stars = n => `<span class="star" aria-label="${n} star${n === 1 ? "" : "s"}">${starIco}${n}</span>`;
-function choreRow(c, s, sched) {
+function choreRow(c, s, { sched = "", face = true } = {}) {
   const p = S.family.people[c.pid], on = !!c.done?.[s];
-  return `<div class="row ${on ? "done" : ""}">${sched ? '<span style="width:14px"></span>' : tick(on, "choreTick", c.id, "Done: " + c.title, p ? tint(p.color) : "", s)}<button class="txt" data-a="chore" data-id="${c.id}"><b>${esc(c.title)}</b>${sched ? `<div class="soft small">${sched}</div>` : ""}</button>${c.stars ? `<span style="padding-right:10px">${stars(c.stars)}</span>` : ""}${p ? `<span style="padding-right:12px">${disc(p)}</span>` : ""}</div>`;
+  const end = (c.stars ? stars(c.stars) : "") + (p && face ? disc(p) : "");
+  return `<div class="row ${sched ? "" : "lead"} ${on ? "done" : ""}">${sched ? "" : tick(on, "choreTick", c.id, "Completed: " + c.title, p ? tint(p.color) : "", s)}<button class="txt" data-a="chore" data-id="${c.id}"><b>${esc(c.title)}</b>${sched ? `<span class="sub">${sched}</span>` : ""}</button>${end ? `<span class="end">${end}</span>` : ""}</div>`;
 }
 function vChores() {
   const t = today(), groups = [...persons().map(p => [p.id, p.name, p]), [null, "Anyone", null]];
-  const choreText = c => c.freq === "daily" ? "Every day" : c.freq === "weekly" ? c.days.map(d => DAYS[d].slice(0, 3)).join(", ") : Object.keys(c.done || {}).length ? "Done" : "Once, " + nice(c.date).toLowerCase();
+  const choreText = c => c.freq === "daily" ? "Starts " + nice(c.date) : c.freq === "weekly" ? c.days.map(d => DAYS[d].slice(0, 3)).join(", ") : Object.keys(c.done || {}).length ? "Completed" : "Due " + nice(c.date);
   const rest = S.chores.filter(c => !choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
   const starry = S.rewards.length || S.chores.some(c => c.stars), rw = [...S.rewards].sort((a, b) => a.cost - b.cost);
-  return `<div class="head"><h1>Chores</h1><button class="btn" data-a="newChore">Add chore</button></div><div class="cols">${groups.map(([id, name, p]) => {
+  return `<div class="head"><h1>Chores</h1>${plusBtn("newChore", "Add Chore")}</div><div class="cols">${groups.map(([id, name, p]) => {
     const c = S.chores.filter(c => (S.family.people[c.pid] ? c.pid : null) === id && choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
     if (!c.length && !p) return "";
-    return `<section><div class="colhead">${p ? disc(p) : ""}<h2>${esc(name)}</h2>${p && starry ? stars(balance(id)) : ""}<span class="soft">${c.length ? `${c.filter(x => x.done?.[t]).length} of ${c.length} done` : ""}</span></div>${c.length ? `<div class="rows">${c.map(x => choreRow(x, t)).join("")}</div>` : '<p class="none">Nothing due today.</p>'}</section>`;
-  }).join("")}</div>${rest.length ? `<h2 style="margin:26px 0 8px">Not due today</h2><div class="rows">${rest.map(c => choreRow(c, t, choreText(c))).join("")}</div>` : ""}
-  <div class="colhead" style="margin-top:26px"><h2>Rewards</h2><button class="btn plain" data-a="newReward">Add reward</button></div>${rw.length ? `<div class="rows">${rw.map(x => `<div class="row"><button class="txt" style="padding-left:14px" data-a="reward" data-id="${x.id}"><b>${esc(x.title)}</b></button>${stars(x.cost)}<button class="link" data-a="redeem" data-id="${x.id}">Redeem</button></div>`).join("")}</div>` : '<p class="none">Give chores stars, then add rewards to spend them on.</p>'}`;
-}
-const lists = () => [...S.lists].sort((a, b) => a.order - b.order);
-function listBody(l, max) {
-  const all = S.items.filter(i => i.listId === l.id).sort((a, b) => a.done - b.done || a.at - b.at), items = max ? all.filter(i => !i.done).slice(0, max) : all, checked = all.filter(i => i.done).length, hidden = max ? all.length - checked - items.length : 0;
-  return `<form class="add" data-f="item" data-id="${l.id}"><input id="add-${l.id}" aria-label="Add to ${esc(l.name)}" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="icon" aria-label="Add">${ico("plus")}</button></form>
-  ${items.length ? `<div class="rows">${items.map(i => `<div class="row ${i.done ? "done" : ""}">${tick(i.done, "itemTick", i.id, i.text)}<span class="txt">${esc(i.text)}</span>${max ? "" : `<button class="x" data-a="itemDel" data-id="${i.id}" aria-label="Delete ${esc(i.text)}">${ico("x")}</button>`}</div>`).join("")}</div>` : '<p class="none">Nothing on this list.</p>'}
-  ${hidden ? `<button class="link" data-a="tab" data-v="lists">See ${hidden} more</button>` : ""}
-  ${!max && checked ? `<button class="link" data-a="clear" data-id="${l.id}">Clear ${checked} checked</button>` : ""}`;
-}
-function vLists() {
-  return `<div class="head"><h1>Lists</h1><button class="btn" data-a="newList">New list</button></div><div class="cols">${lists().map(l => `<section><div class="colhead"><h2>${esc(l.name)}</h2><button class="icon" data-a="list" data-id="${l.id}" aria-label="Edit ${esc(l.name)}">${ico("more")}</button></div>${listBody(l)}</section>`).join("") || '<p class="none">Make a list to get started.</p>'}</div>`;
+    return `<section><div class="gh">${p ? disc(p) : ""}<h2>${esc(name)}</h2>${p && starry ? stars(balance(id)) : ""}</div><div class="rows">${c.length ? c.map(x => choreRow(x, t, { face: false })).join("") : empty("No Chores Today")}</div>${c.length ? `<p class="foot">${c.filter(x => x.done?.[t]).length} of ${c.length} completed</p>` : ""}</section>`;
+  }).join("")}</div><div style="height:26px"></div>${rest.length ? group(rest.map(c => choreRow(c, t, { sched: choreText(c) })).join(""), { title: "Other Chores" }) : ""}
+  ${group(rw.length ? rw.map(x => `<div class="row"><button class="txt" data-a="reward" data-id="${x.id}"><b>${esc(x.title)}</b></button>${stars(x.cost)}<button class="text" style="padding-left:14px" data-a="redeem" data-id="${x.id}">Redeem</button></div>`).join("") : empty("No Rewards"), { title: "Rewards", side: plusBtn("newReward", "Add Reward"), foot: "Give chores a star value, then redeem stars for rewards." })}`;
 }
 
+/* Lists */
+const lists = () => [...S.lists].sort((a, b) => a.order - b.order);
+function listGroup(l, max) {
+  const all = S.items.filter(i => i.listId === l.id).sort((a, b) => a.done - b.done || a.at - b.at), items = max ? all.filter(i => !i.done).slice(0, max) : all, checked = all.filter(i => i.done).length, hidden = max ? all.length - checked - items.length : 0;
+  return group(`<form class="row lead" data-f="item" data-id="${l.id}"><button class="plus" aria-label="Add Item">${ico("plus")}</button><div class="f" style="flex:1;padding:0 16px 0 0"><input id="add-${l.id}" aria-label="Add to ${esc(l.name)}" placeholder="Add Item" autocomplete="off" enterkeyhint="done"></div></form>
+  ${items.map(i => `<div class="row lead ${i.done ? "done" : ""}">${tick(i.done, "itemTick", i.id, i.text)}<span class="txt">${esc(i.text)}</span>${max ? "" : `<button class="x" data-a="itemDel" data-id="${i.id}" aria-label="Delete ${esc(i.text)}">${ico("x")}</button>`}</div>`).join("")}
+  ${hidden ? `<button class="row act" data-a="tab" data-v="lists">Show ${hidden} More</button>` : ""}${!max && checked ? actRow("clear", "Clear Completed", "", l.id) : ""}`,
+  { title: esc(l.name), side: max ? "" : `<button class="round" data-a="list" data-id="${l.id}" aria-label="Edit ${esc(l.name)}">${ico("more")}</button>` });
+}
+function vLists() {
+  return `<div class="head"><h1>Lists</h1>${plusBtn("newList", "Add List")}</div>${S.lists.length ? `<div class="cols">${lists().map(l => listGroup(l)).join("")}</div>` : group(empty("No Lists"))}`;
+}
+
+/* Calendar */
 const shown = () => S.events.filter(e => { const w = evPeople(e); return !w.length ? true : w.some(p => !V.hide.has(p.id)); });
 function vCalendar() {
-  const d = V.date, sun = addDays(d, -dow(d)), sat = addDays(sun, 6), sm = { month: "short", day: "numeric" };
-  const title = V.view === "month" ? fmt(d, { month: "long", year: "numeric" }) : V.view === "week" ? `${fmt(sun, sm)} to ${fmt(sat, sm)}` : nice(d);
-  return `<div class="head"><h1>${title}</h1><button class="btn" data-a="newEvent" data-v="${d}">Add event</button></div>
-  <div class="head"><div class="seg">${["day", "week", "month"].map(v => `<button data-a="view" data-v="${v}" aria-pressed="${V.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div><span style="flex:1"></span>
-  <div class="move"><button class="icon" data-a="step" data-v="-1" aria-label="Previous ${V.view}">${ico("left")}</button><button class="icon" data-a="goToday" style="width:auto;padding:0 12px;font-weight:600">Today</button><button class="icon" data-a="step" data-v="1" aria-label="Next ${V.view}">${ico("right")}</button></div></div>
-  <div class="who filters" aria-label="Show">${persons().map(p => `<button data-a="filter" data-v="${p.id}" aria-pressed="${!V.hide.has(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div>
+  const d = V.date, sun = addDays(d, -dow(d));
+  const title = V.view === "month" ? fmt(d, { month: "long", year: "numeric" }) : V.view === "week" ? weekSpan(sun) : d === today() ? "Today" : fmt(d, { weekday: "short", month: "short", day: "numeric" });
+  return `<div class="head"><h1>${title}</h1>${plusBtn("newEvent", "Add Event", d)}</div>
+  <div class="head"><div class="seg">${["day", "week", "month"].map(v => `<button data-a="view" data-v="${v}" aria-pressed="${V.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>
+  <div class="move" style="margin-left:auto"><button class="round" data-a="step" data-v="-1" aria-label="Previous">${ico("left")}</button><button class="pill" data-a="goToday">Today</button><button class="round" data-a="step" data-v="1" aria-label="Next">${ico("right")}</button></div></div>
+  <div class="who filters" aria-label="Show Events For">${persons().map(p => `<button data-a="filter" data-v="${p.id}" aria-pressed="${!V.hide.has(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div>
   ${{ day: vDay, week: vWeek, month: vMonth }[V.view](shown())}`;
 }
 function vMonth(evs) {
   const d = V.date, first = d.slice(0, 8) + "01", from = addDays(first, -dow(first));
-  let h = DAYS.map(x => `<div class="dow">${x.slice(0, 3)}</div>`).join("");
+  let h = DAYS.map(x => `<div class="dow" aria-label="${x}">${x[0]}<span>${x.slice(1, 3)}</span></div>`).join("");
   for (let i = 0; i < 42; i++) {
     const s = addDays(from, i); if (i === 35 && s.slice(0, 7) !== d.slice(0, 7)) break;
     const o = onDay(evs, s);
     h += `<button class="cell ${s.slice(0, 7) !== d.slice(0, 7) ? "out" : ""} ${s === today() ? "today" : ""} ${s === d ? "sel" : ""}" data-a="pick" data-v="${s}" aria-label="${fmt(s, { month: "long", day: "numeric" })}, ${o.length} event${o.length === 1 ? "" : "s"}"><span class="n">${utc(s).getUTCDate()}</span><span class="dots">${o.slice(0, 4).map(x => `<i style="${evTint(x.ev)}"></i>`).join("")}</span>${o.slice(0, o.length > 3 ? 2 : 3).map(x => `<span class="chip" style="${evTint(x.ev)}">${esc(x.ev.title)}</span>`).join("")}${o.length > 3 ? `<span class="more">${o.length - 2} more</span>` : ""}</button>`;
   }
-  return `<div class="month">${h}</div><div class="picked"><h2>${nice(d)}</h2>${agenda(onDay(evs, d), d, "Nothing planned.")}</div>`;
+  return `<div class="month">${h}</div><div class="picked"><h2>${nice(d)}</h2>${agenda(onDay(evs, d), d)}</div>`;
 }
 function vWeek(evs) {
   const sun = addDays(V.date, -dow(V.date));
-  return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = addDays(sun, i), o = onDay(evs, s); return `<div class="wd ${s === today() ? "today" : ""}"><button data-a="openDay" data-v="${s}" aria-label="${fmt(s, { weekday: "long", month: "long", day: "numeric" })}">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></button><div class="agenda">${o.map(x => evBlock(x, s)).join("") || '<span class="none">Free</span>'}</div></div>`; }).join("")}</div>`;
+  return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = addDays(sun, i), o = onDay(evs, s); return `<div class="wd ${s === today() ? "today" : ""}"><button class="dd" data-a="openDay" data-v="${s}" aria-label="${fmt(s, { weekday: "long", month: "long", day: "numeric" })}">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></button>${agenda(o, s)}</div>`; }).join("")}</div>`;
 }
 function vDay(evs) {
   const s = V.date, all = onDay(evs, s), top = all.filter(o => o.ev.allDay || (!o.first && !o.last));
   const timed = all.filter(o => !top.includes(o)).map(o => { const a = o.first ? mins(o.ev.start) : 0; let b = o.last ? mins(o.ev.end || o.ev.start) : 1440; return { o, a, b: Math.min(1440, Math.max(b, a + 30)) }; }).sort((x, y) => x.a - y.a || y.b - x.b);
   const from = Math.min(7, ...timed.map(x => Math.floor(x.a / 60))), to = Math.max(21, ...timed.map(x => Math.ceil(x.b / 60)));
-  let group = [], end = -1; const flush = () => { const n = Math.max(0, ...group.map(g => g.lane)) + 1; group.forEach(g => g.n = n); group = []; };
-  for (const x of timed) { if (x.a >= end) { flush(); end = -1; } const busy = new Set(group.filter(g => g.b > x.a).map(g => g.lane)); x.lane = 0; while (busy.has(x.lane)) x.lane++; group.push(x); end = Math.max(end, x.b); } flush();
+  let set = [], end = -1; const flush = () => { const n = Math.max(0, ...set.map(g => g.lane)) + 1; set.forEach(g => g.n = n); set = []; };
+  for (const x of timed) { if (x.a >= end) { flush(); end = -1; } const busy = new Set(set.filter(g => g.b > x.a).map(g => g.lane)); x.lane = 0; while (busy.has(x.lane)) x.lane++; set.push(x); end = Math.max(end, x.b); } flush();
   const y = m => (m - from * 60) / 60 * 56, now = mins(nowHM());
   return `${top.length ? `<div class="allday">${top.map(o => evBlock(o, s)).join("")}</div>` : ""}<div class="time">${Array.from({ length: to - from }, (_, i) => `<div class="hr">${t12(p2(from + i) + ":00")}</div>`).join("")}
-  ${timed.map(x => `<button class="ev slot" style="${evTint(x.o.ev)};top:${y(x.a)}px;height:${y(x.b) - y(x.a)}px;left:calc(54px + (100% - 60px) * ${x.lane / x.n});width:calc((100% - 60px) / ${x.n})" data-a="event" data-id="${x.o.ev.id}" data-v="${x.o.start}"><b>${esc(x.o.ev.title)}</b>${x.b - x.a >= 45 ? t12(x.o.ev.start) + (x.o.ev.location ? ", " + esc(x.o.ev.location) : "") : ""}</button>`).join("")}
+  ${timed.map(x => `<button class="ev slot" style="${evTint(x.o.ev)};top:${y(x.a)}px;height:${y(x.b) - y(x.a)}px;left:calc(58px + (100% - 64px) * ${x.lane / x.n});width:calc((100% - 64px) / ${x.n})" data-a="event" data-id="${x.o.ev.id}" data-v="${x.o.start}"><b>${esc(x.o.ev.title)}</b>${x.b - x.a >= 45 ? (x.o.ev.end ? span(x.o.ev.start, x.o.ev.end) : t12(x.o.ev.start)) + (x.o.ev.location ? ", " + esc(x.o.ev.location) : "") : ""}</button>`).join("")}
   ${s === today() && now >= from * 60 && now <= to * 60 ? `<div class="nowline" style="top:${y(now)}px"></div>` : ""}</div>`;
 }
+
+/* Family and settings */
 const slides = () => local.get("fc-slides") !== "0";
+const toggle = (label, c, on) => `<label class="f"><span>${label}</span><input type="checkbox" role="switch" data-c="${c}" ${on ? "checked" : ""}></label>`;
+const valueRow = (label, value) => `<div class="row"><span class="txt">${label}</span><span class="end">${value}</span></div>`;
 function pushBox() {
-  const p = t => `<p class="soft small" style="margin:4px 0 0">${t}</p>`;
-  if (store.demo) return p("Works once the app is connected to Firebase.");
-  if (!canPush()) return p("On iPhone and iPad, add Docket to your Home Screen, then open it from there to turn on reminders.");
-  if (S.pushKey === undefined) return p("Checking the alert service...");
-  if (!S.pushKey) return p("The alert service isn't set up yet, or can't be reached. Follow the setup guide, then come back here.") + '<div class="acts"><button class="btn plain" data-a="findPush">Check again</button></div>';
-  if (Notification.permission === "denied") return p("Notifications are blocked for Docket. Allow them in the Settings app, under Notifications.");
-  if (pushIsOn()) return p(shared() ? "On for this iPad. It gets reminders for everyone's events." : "On for this device. You'll be reminded about events that are for you, a child or everyone.") + '<div class="acts"><button class="btn plain" data-a="pushTest">Send a test</button><button class="btn plain" data-a="pushOff">Turn off</button></div>';
-  return p("Get a notification on this device before events.") + '<div class="acts"><button class="btn" data-a="pushOn">Turn on reminders</button></div>';
+  const g = (rows, foot) => group(rows, { title: "Notifications", foot });
+  if (store.demo) return g(valueRow("Event Alerts", "Off"), "Notifications are available after you sign in.");
+  if (!canPush()) return g(valueRow("Event Alerts", "Unavailable"), "To get notifications, add Docket to your Home Screen, then open it from there.");
+  if (S.pushKey === undefined) return g(valueRow("Event Alerts", "Checking..."));
+  if (!S.pushKey) return g(valueRow("Event Alerts", "Not Set Up") + actRow("findPush", "Check Again"), "Notifications haven't been set up for your family yet.");
+  if (Notification.permission === "denied") return g(valueRow("Event Alerts", "Off"), "To turn on notifications, go to Settings > Notifications > Docket.");
+  if (pushIsOn()) return g(valueRow("Event Alerts", "On") + actRow("pushTest", "Send Test Notification") + actRow("pushOff", "Turn Off Notifications", "red"), shared() ? "This iPad gets alerts for everyone's events." : "You'll get alerts for your events, your children's events, and events for everyone.");
+  return g(actRow("pushOn", "Turn On Notifications"), "Get an alert on this device before an event starts.");
 }
 function vFamily() {
-  if (locked()) return `<div class="head"><h1>${esc(S.family.name)}</h1></div><div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<div class="person">${disc(p)}<div><b>${esc(p.name)}</b></div></div>`).join("")}</div></section><section><p class="soft" style="margin:0 0 10px">This is a shared iPad. Family settings need the PIN.</p><button class="btn" data-a="unlock">Unlock settings</button></section></div>`;
-  const mine = shared() ? null : S.family.members[S.user.uid];
-  return `<div class="head"><h1>${esc(S.family.name)}</h1><button class="btn plain" data-a="renameFam">Rename</button></div>
-  <div style="max-width:560px;display:grid;gap:22px"><section><h2 style="margin-bottom:8px">People</h2><div class="rows">${persons().map(p => `<button class="person" data-a="person" data-id="${p.id}">${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${p.id === mine ? "You" : p.kid ? "Child, no account" : p.uid ? "Joined" : "Hasn't joined yet"}, ${COLORS[p.color]?.[1].toLowerCase()}</div></div>${ico("right").replace("<svg", '<svg width="20" height="20"')}</button>`).join("")}</div><button class="link" data-a="newPerson">Add a person</button></section>
-  <section><h2>This device</h2><label class="switch"><span>Shared iPad<div class="soft small" style="font-weight:400">For an iPad everyone uses. Turns on Wall display, asks who things are for, and puts Family settings behind a PIN.</div></span><input type="checkbox" data-c="shared" ${shared() ? "checked" : ""}></label>
-  ${shared() ? "" : `<label class="switch"><span>Wall display<div class="soft small" style="font-weight:400">Keeps the screen on, shows a clock, dims from 9 PM to 6 AM and returns to Today when left alone.</div></span><input type="checkbox" data-c="wall" ${wall() ? "checked" : ""}></label>`}
-  ${wall() ? `<label class="switch"><span>Photos when idle<div class="soft small" style="font-weight:400">Starts after 5 minutes without a touch. Tap to go back.</div></span><input type="checkbox" data-c="slides" ${slides() ? "checked" : ""}></label>` : ""}</section>
-  <section><h2>Reminders</h2>${pushBox()}</section>
-  <section><h2>Photos</h2><p class="soft small" style="margin:4px 0 0">${S.photos.length} of ${MAXPHOTOS}. Only your family can see them. Location details are removed.</p>${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<div class="acts"><label class="btn plain file">${V.adding || "Add photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? '<button class="btn plain" data-a="show">Start slideshow</button>' : ""}</div></section>
-  <section><h2 style="margin-bottom:8px">Events you already have</h2><button class="btn plain" data-a="import">Import from Apple Calendar</button></section>
-  ${store.demo ? "" : `<section><p class="soft small">Signed in as ${esc(S.user.email)}</p><button class="btn plain" data-a="signOut">Sign out</button></section>`}</div>`;
+  if (locked()) return `<div class="stack"><div class="head"><h1>Family</h1></div>${group(persons().map(p => `<div class="row"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span></div>`).join(""), { title: "Members" })}${group(actRow("unlock", "Unlock Settings"), { foot: "Settings on this shared iPad are protected with a passcode." })}</div>`;
+  const mine = shared() ? null : S.family.members[S.user.uid], status = p => p.id === mine ? "You" : p.kid ? "Child" : p.uid ? "Member" : "Not Joined";
+  return `<div class="stack"><div class="head"><h1>Family</h1></div>
+  ${group(persons().map(p => `<button class="row person" style="width:100%" data-a="person" data-id="${p.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span><span class="end">${status(p)}${chev}</span></button>`).join("") + actRow("newPerson", "Add Member"), { title: "Members" })}
+  ${group(`<button class="row" style="width:100%" data-a="renameFam"><span class="txt" style="flex:none">Family Name</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${esc(S.family.name)}${chev}</span></button>`)}
+  ${pushBox()}
+  ${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { title: "This iPad", foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings with a passcode." }) : ""}
+  ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
+  ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}
+  ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<label class="row act file">${V.adding || "Add Photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add Photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
+  ${group(actRow("import", "Import from Apple Calendar"), { title: "Calendar" })}
+  ${store.demo ? "" : group(`<div class="row"><span class="txt">${esc(S.user.email)}</span></div>` + actRow("signOut", "Sign Out", "red"), { title: "Account" })}
+  <p class="foot" style="text-align:center">Docket ${VERSION}</p></div>`;
 }
 
 /* Before the app opens: sign in, create, claim */
+const input = (attrs, ph) => `<div class="f"><input ${attrs} placeholder="${ph}" aria-label="${ph}"></div>`;
 function gate() {
-  const m = S.mode, wrap = h => `<div class="gate">${h}</div>`;
-  if (m === "loading") return wrap('<p class="soft">Opening your calendar...</p>');
-  if (m === "error") return wrap(`<h1>Can't open the calendar</h1><p>${esc(S.error)}</p><button class="btn" data-a="retry">Try again</button>${S.user ? '<button class="link" data-a="signOut">Sign out</button>' : ""}`);
-  if (m === "badlink") return wrap('<h1>This invite has expired</h1><p>Each link works once, for 7 days. Ask for a new one, then open it here.</p><button class="link" data-a="signOut">Sign out</button>');
-  if (m === "claim") return wrap(`<h1>Hi, ${esc(S.invite.name)}</h1><p>This links ${esc(S.invite.name)}'s profile to ${esc(S.user.email)}. You'll see the same calendar, lists and chores as the rest of the family.</p><button class="btn" data-a="claim">Claim my profile</button><button class="link" data-a="signOut">Use a different email</button><p class="err" id="gerr" role="alert"></p>`);
-  if (m === "create") return wrap(`<h1>Set up your family</h1><p class="soft">Everyone gets a random color. You can change it later.</p><form data-f="create"><label>Family name<input id="c-fam" maxlength="40" placeholder="Our family"></label><label>Your name<input id="c-me" required maxlength="24" autocomplete="given-name"></label><label>Who else is in it?<input id="c-other" maxlength="24" placeholder="Add more people later"></label><p class="err" id="gerr" role="alert"></p><button class="btn">Create family</button></form><p class="soft small">Were you sent an invite? Open that link instead.</p><button class="link" data-a="signOut">Sign out</button>`);
+  const m = S.mode, wrap = (title, text, rest = "") => `<div class="gate"><img class="logo" src="icon.png" alt=""><h1>${title}</h1><p>${text}</p>${rest}</div>`;
+  const out = l => `<button type="button" class="text" data-a="signOut">${l}</button>`, gerr = '<p class="err" id="gerr" role="alert"></p>';
+  if (m === "loading") return wrap("Docket", "Loading...");
+  if (m === "error") return wrap("Unable to Load", esc(S.error), `<div class="acts"><button class="btn wide" data-a="retry">Try Again</button>${S.user ? out("Sign Out") : ""}</div>`);
+  if (m === "badlink") return wrap("Invitation Expired", "Invitations can be used once and expire after 7 days. Ask for a new one, then open the link.", out("Sign Out"));
+  if (m === "claim") return wrap(`Welcome, ${esc(S.invite.name)}`, `You've been invited to join your family on Docket. Your profile will be linked to ${esc(S.user.email)}.`, `${gerr}<div class="acts"><button class="btn wide" data-a="claim">Join Family</button>${out("Use a Different Account")}</div>`);
+  if (m === "create") return wrap("Set Up Your Family", "Create a family to share events, meals, lists, and chores.", `<form data-f="create"><div class="rows">${input('id="c-fam" maxlength="40" autocomplete="off"', "Family Name")}${input('id="c-me" required maxlength="24" autocomplete="given-name"', "Your Name")}${input('id="c-other" maxlength="24" autocomplete="off"', "Another Member (Optional)")}</div><p class="foot">You can add more members and change colors later. If someone invited you, open their link instead.</p>${gerr}<div class="acts"><button class="btn wide">Continue</button>${out("Sign Out")}</div></form>`);
   const up = V.auth ? V.auth === "up" : !!joinCode();
-  return wrap(`<h1>${joinCode() ? "Join your family on Docket" : "Docket"}</h1><p class="soft">${up ? "Make an account to get started." : "Sign in to see your calendar."}</p><form data-f="auth" data-v="${up ? "up" : "in"}"><label>Email<input id="a-mail" type="email" required autocomplete="username" inputmode="email"></label><label>Password<input id="a-pass" type="password" required minlength="8" autocomplete="${up ? "new-password" : "current-password"}"></label>${up ? '<p class="soft small" style="margin:0">Use at least 8 characters, and not a password from another site.</p>' : ""}<p class="err" id="gerr" role="alert"></p><button class="btn">${up ? "Create account" : "Sign in"}</button></form><button class="link" data-a="authMode" data-v="${up ? "in" : "up"}">${up ? "I already have an account" : "Create an account"}</button>${up ? "" : '<button class="link" data-a="reset">Reset my password</button>'}`);
+  return wrap(joinCode() ? "Join Your Family" : "Welcome to Docket", up ? "Create an account to get started." : "Sign in to see your family's calendar.", `<form data-f="auth" data-v="${up ? "up" : "in"}"><div class="rows">${input('id="a-mail" type="email" required autocomplete="username" inputmode="email"', "Email")}${input(`id="a-pass" type="password" required minlength="8" autocomplete="${up ? "new-password" : "current-password"}"`, "Password")}</div>${up ? '<p class="foot">Use at least 8 characters. Choose a password you don\'t use anywhere else.</p>' : ""}${gerr}<div class="acts"><button class="btn wide">${up ? "Create Account" : "Sign In"}</button><button type="button" class="text" data-a="authMode" data-v="${up ? "in" : "up"}">${up ? "Already have an account? Sign In" : "Create Account"}</button>${up ? "" : '<button type="button" class="text" data-a="reset">Forgot Password?</button>'}</div></form>`);
 }
 
-/* ============ Dialogs ============ */
+/* ============ Sheets ============ */
 const dlg = $("#dlg"); let D = null, drawing = false; // replacing a field can fire its change event, which must be ignored
 function openD(d) { D = d; drawD(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 const closeD = () => { D = null; dlg.close(); };
+const confirmD = (title, text, label, run) => openD({ kind: "confirm", title, text, label, run });
 dlg.addEventListener("close", () => { if (!dlg.open) D = null; });
 dlg.addEventListener("click", e => { if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closeD(); } });
-const dh = t => `<div class="dh"><h2>${t}</h2><button type="button" class="icon" data-a="close" aria-label="Close">${ico("x")}</button></div>`;
-const err = () => `<p class="err" id="derr" role="alert" ${D.err ? "" : "hidden"}>${esc(D.err || "")}</p>`;
-const dayPick = days => `<div class="days">${DAYS.map((n, i) => `<button type="button" data-a="dday" data-v="${i}" aria-label="${n}" aria-pressed="${days.includes(i)}">${n[0]}</button>`).join("")}</div>`;
+const bar = (title, done = "", focus = true) => `<header class="bar"><button type="button" data-a="close">Cancel</button><h2 tabindex="-1" ${focus ? "autofocus" : ""}>${title}</h2>${done ? `<button class="done">${done}</button>` : ""}</header>`;
+const err = () => `<p class="err" id="derr" role="alert">${esc(D.err || "")}</p>`;
+const dayPick = days => `<div class="pad"><div class="days">${DAYS.map((n, i) => `<button type="button" data-a="dday" data-v="${i}" aria-label="${n}" aria-pressed="${days.includes(i)}">${n[0]}</button>`).join("")}</div></div>`;
 const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`;
+const field = (label, control) => `<label class="f"><span>${label}</span>${control}</label>`;
+const pick = (label, name, options, cur, extra = "") => field(label, `<select name="${name}" ${extra}>${options.map(([v, l]) => opt(String(v), l, String(cur))).join("")}</select>`);
+const check = (label, name, on) => `<label class="f"><span>${label}</span><input type="checkbox" role="switch" name="${name}" data-c="redraw" ${on ? "checked" : ""}></label>`;
+const when = (label, dateAttrs, date, timeAttrs, time) => `<div class="f"><span>${label}</span><div class="dt"><input type="date" ${dateAttrs} required value="${date}" aria-label="${label} Date">${timeAttrs ? `<input type="time" ${timeAttrs} required value="${time}" aria-label="${label} Time">` : ""}</div></div>`;
+const whoPick = (a, all, allOn, on) => `<div class="pad"><div class="who"><button type="button" data-a="${a}" data-v="" aria-pressed="${allOn}">${all}</button>${persons().map(p => `<button type="button" data-a="${a}" data-v="${p.id}" aria-pressed="${on(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`;
+const del = (a, label) => D.id ? group(actRow(a, label, "red mid")) : "";
 
 function drawD() {
   const at = dlg.scrollTop, html = DLG[D.kind](); drawing = true; try { dlg.innerHTML = html; } finally { drawing = false; } dlg.scrollTop = at;
 }
 const DLG = {
   event() {
-    const e = D.e, all = !e.people.length && !D.ask;
-    return `<form data-f="event">${dh(D.id ? "Edit event" : "New event")}
-    <label>Title<input name="title" required maxlength="120" value="${esc(e.title)}" autocomplete="off"></label>
-    <fieldset><legend>${shared() && !D.id ? "Who's this for?" : "Who"}</legend><div class="who"><button type="button" data-a="dwho" data-v="" aria-pressed="${all}">Everyone</button>${persons().map(p => `<button type="button" data-a="dwho" data-v="${p.id}" aria-pressed="${e.people.includes(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
-    <label class="switch">All day<input type="checkbox" name="allDay" data-c="redraw" ${e.allDay ? "checked" : ""}></label>
-    <div class="two"><label>Starts<input type="date" name="date" required data-c="evDate" value="${e.date}"></label>${e.allDay ? `<label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label>` : `<label>Time<input type="time" name="start" required data-c="evStart" value="${e.start}"></label>`}</div>
-    ${e.allDay ? "" : `<div class="two"><label>Ends<input type="date" name="endDate" required value="${e.endDate}"></label><label>Time<input type="time" name="end" required value="${e.end}"></label></div>`}
-    <label>Repeats<select name="freq" data-c="redraw">${[["", "Doesn't repeat"], ["daily", "Every day"], ["weekly", "Every week"], ["weekly2", "Every 2 weeks"], ["monthly", "Every month"], ["yearly", "Every year"]].map(([v, l]) => opt(v, l, e.freq)).join("")}</select></label>
-    ${e.freq.startsWith("weekly") ? `<fieldset><legend>On these days</legend>${dayPick(e.days)}</fieldset>` : ""}
-    ${e.freq ? `<label>Stop repeating after (optional)<input type="date" name="until" value="${e.until || ""}"></label>` : ""}
-    <label>Reminder<select name="remind">${REMIND[e.allDay ? "day" : "timed"].map(([v, l]) => opt(v, l, e.remind)).join("")}</select></label>
-    ${e.remind !== "" && !store.demo && S.pushKey === null ? '<p class="soft small" style="margin:0">Reminders will start once the alert service is set up. See the Family tab.</p>' : ""}
-    <label>Location<input name="location" maxlength="120" value="${esc(e.location)}" autocomplete="off"></label>
-    <label>Notes<textarea name="notes" rows="2" maxlength="1000">${esc(e.notes)}</textarea></label>
-    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add event"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="evDel">Delete event</button>' : ""}</form>`;
+    const e = D.e, wk = e.freq.startsWith("weekly");
+    return `<form data-f="event">${bar(D.id ? "Edit Event" : "New Event", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(input(`name="title" required maxlength="120" value="${esc(e.title)}" autocomplete="off"`, "Title") + input(`name="location" maxlength="120" value="${esc(e.location)}" autocomplete="off"`, "Location"))}
+    ${group(whoPick("dwho", "Everyone", !e.people.length && !D.ask, id => e.people.includes(id)), { title: D.ask || (shared() && !D.id) ? "Who Is This For?" : "Members" })}
+    ${group(check("All Day", "allDay", e.allDay) + when("Starts", 'name="date" data-c="evDate"', e.date, e.allDay ? "" : 'name="start" data-c="evStart"', e.start) + when("Ends", 'name="endDate"', e.endDate, e.allDay ? "" : 'name="end"', e.end))}
+    ${group(pick("Repeat", "freq", [["", "Never"], ["daily", "Every Day"], ["weekly", "Every Week"], ["weekly2", "Every 2 Weeks"], ["monthly", "Every Month"], ["yearly", "Every Year"]], e.freq, 'data-c="redraw"') + (wk ? dayPick(e.days) : "") + (e.freq ? field("End Repeat", `<input type="date" name="until" value="${e.until || ""}">`) : ""), { foot: e.freq ? "Leave End Repeat blank to repeat forever." : "" })}
+    ${group(pick("Alert", "remind", REMIND[e.allDay ? "day" : "timed"], e.remind), { foot: e.remind !== "" && !store.demo && S.pushKey === null ? "Notifications haven't been set up for your family yet, so alerts won't be sent." : "" })}
+    ${group(`<div class="f"><textarea name="notes" rows="3" maxlength="1000" placeholder="Notes" aria-label="Notes">${esc(e.notes)}</textarea></div>`)}
+    ${del("evDel", "Delete Event")}</div></form>`;
   },
   scope() {
-    const del = D.what === "delete";
-    return `<div class="pane">${dh(del ? "Delete repeating event" : "Change repeating event")}<p style="margin:0">${esc(D.orig.title)}, ${repeatText(D.orig.repeat).toLowerCase()}</p>
-    <button class="btn wide" data-a="scope" data-v="one">Only ${fmt(D.occ, { weekday: "long", month: "short", day: "numeric" })}</button>${del ? '<button class="btn plain wide" data-a="scope" data-v="after">This one and all later ones</button>' : ""}<button class="btn plain wide" data-a="scope" data-v="all">Every time</button></div>`;
+    const d = D.what === "delete", v = d ? "Delete" : "Save for";
+    return `<div>${bar(d ? "Delete Event" : "Save Event")}<div class="body"><p class="lead-in">This is a repeating event.</p><div class="acts">
+    <button class="btn wide ${d ? "danger" : ""}" data-a="scope" data-v="one">${v} This Event Only</button>${d ? '<button class="btn danger wide" data-a="scope" data-v="after">Delete All Future Events</button>' : ""}<button class="btn ${d ? "danger" : "plain"} wide" data-a="scope" data-v="all">${v} All Events</button></div></div></div>`;
   },
+  confirm() { return `<div>${bar(D.title)}<div class="body"><p class="lead-in">${D.text}</p><button class="btn danger wide" data-a="yes">${D.label}</button></div></div>`; },
   chore() {
     const c = D.c;
-    return `<form data-f="chore">${dh(D.id ? "Edit chore" : "New chore")}<label>Chore<input name="title" required maxlength="80" value="${esc(c.title)}" autocomplete="off"></label>
-    <fieldset><legend>Who</legend><div class="who"><button type="button" data-a="cwho" data-v="" aria-pressed="${!c.pid}">Anyone</button>${persons().map(p => `<button type="button" data-a="cwho" data-v="${p.id}" aria-pressed="${c.pid === p.id}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></fieldset>
-    <label>How often<select name="freq" data-c="redraw">${[["daily", "Every day"], ["weekly", "Certain days"], ["once", "Just once"]].map(([v, l]) => opt(v, l, c.freq)).join("")}</select></label>
-    ${c.freq === "weekly" ? `<fieldset><legend>On these days</legend>${dayPick(c.days)}</fieldset>` : `<label>${c.freq === "once" ? "Due" : "Starting"}<input type="date" name="date" required value="${c.date}"></label>`}
-    <label>Stars<select name="stars">${[0, 1, 2, 3, 5, 10].map(n => opt(String(n), n || "None", String(c.stars || 0))).join("")}</select></label>
-    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add chore"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="choreDel">Delete chore</button>' : ""}</form>`;
+    return `<form data-f="chore">${bar(D.id ? "Edit Chore" : "New Chore", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(input(`name="title" required maxlength="80" value="${esc(c.title)}" autocomplete="off"`, "Title"))}
+    ${group(whoPick("cwho", "Anyone", !c.pid, id => c.pid === id), { title: "Assigned To" })}
+    ${group(pick("Repeat", "freq", [["once", "Never"], ["daily", "Every Day"], ["weekly", "On Selected Days"]], c.freq, 'data-c="redraw"') + (c.freq === "weekly" ? dayPick(c.days) : when(c.freq === "once" ? "Due" : "Starts", 'name="date"', c.date)))}
+    ${group(pick("Stars", "stars", [0, 1, 2, 3, 5, 10].map(n => [n, n || "None"]), c.stars || 0), { foot: "Stars are earned each time this chore is completed." })}
+    ${del("choreDel", "Delete Chore")}</div></form>`;
   },
-  list() { return `<form data-f="list">${dh(D.id ? "Edit list" : "New list")}<label>Name<input name="name" required maxlength="40" value="${esc(D.name)}" autocomplete="off"></label><button class="btn wide">${D.id ? "Save changes" : "Create list"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="listDel">Delete list</button>' : ""}</form>`; },
-  fam() { return `<form data-f="fam">${dh("Rename family")}<label>Name<input name="name" required maxlength="40" value="${esc(S.family.name)}"></label>${err()}<button class="btn wide">Save changes</button></form>`; },
+  list() { return `<form data-f="list">${bar(D.id ? "Edit List" : "New List", D.id ? "Save" : "Add")}<div class="body">${group(input(`name="name" required maxlength="40" value="${esc(D.name)}" autocomplete="off"`, "List Name"))}${del("listDel", "Delete List")}</div></form>`; },
+  fam() { return `<form data-f="fam">${bar("Family Name", "Save")}<div class="body">${err()}${group(input(`name="name" required maxlength="40" value="${esc(S.family.name)}" autocomplete="off"`, "Family Name"))}</div></form>`; },
   person() {
     const used = usedColors(S.family.people, D.id), p = S.family.people[D.id];
-    return `<form data-f="person">${dh(D.id ? esc(p?.name) : "Add a person")}<label>Name<input name="name" required maxlength="24" value="${esc(D.name)}" autocomplete="off"></label>
-    ${D.id ? `<fieldset><legend>Color</legend><div class="colors">${Object.entries(COLORS).map(([c, [, n]]) => { const o = used.get(c); return `<button type="button" data-a="color" data-v="${c}" style="${tint(c)}" aria-pressed="${D.color === c}" aria-label="${n}${o ? ", taken by " + esc(o.name) : ""}" ${o ? "disabled" : ""}>${o ? esc(o.name[0].toUpperCase()) : D.color === c ? ico("check").replace("<svg", '<svg width="22"') : ""}</button>`; }).join("")}</div><p class="soft small" style="margin:10px 0 0">Faded colors with a letter belong to someone else.</p></fieldset>` : '<p class="soft" style="margin:0">They\'ll get a random color that nobody else has.</p>'}
-    ${p?.uid ? "" : `<label class="switch"><span>Child without an account<div class="soft small" style="font-weight:400">They can have chores, stars and events. Tick things off for them here or on the shared iPad.</div></span><input type="checkbox" name="kid" data-c="redraw" ${D.kid ? "checked" : ""}></label>`}
-    ${D.kid ? `<label>School lunch menu<select name="lunch">${opt("", "None", D.lunch || "")}${Object.entries(SCHOOLS).map(([v, l]) => opt(v, l, D.lunch)).join("")}</select></label>` : ""}
-    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Add person"}</button>
-    ${D.id && !p?.uid && D.kid ? `<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button>` : ""}
-    ${D.id && !p?.uid && !D.kid ? `<div style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><b>${esc(p?.name)} hasn't joined yet</b><span class="soft small">Create a private link and send it to them. It works once and expires in 7 days.</span>${D.link ? `<input readonly id="invlink" value="${esc(D.link)}" aria-label="Invite link"><button type="button" class="btn wide" data-a="share">Share link</button>` : '<button type="button" class="btn plain wide" data-a="invite">Create invite link</button>'}<button type="button" class="btn danger wide" data-a="personDel">Remove ${esc(p?.name)}</button></div>` : ""}</form>`;
+    return `<form data-f="person">${bar(D.id ? "Edit Member" : "New Member", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(input(`name="name" required maxlength="24" value="${esc(D.name)}" autocomplete="off"`, "Name"), { foot: D.id ? "" : "A unique color is assigned automatically. You can change it later." })}
+    ${D.id ? group(`<div class="pad"><div class="colors">${Object.entries(COLORS).map(([c, [, n]]) => { const o = used.get(c); return `<button type="button" data-a="color" data-v="${c}" style="${tint(c)}" aria-pressed="${D.color === c}" aria-label="${n}${o ? ", used by " + esc(o.name) : ""}" ${o ? "disabled" : ""}>${o ? esc(o.name[0].toUpperCase()) : D.color === c ? ico("check") : ""}</button>`; }).join("")}</div></div>`, { title: "Color", foot: "Colors used by other members aren't available." }) : ""}
+    ${p?.uid ? "" : group(check("Child Profile", "kid", D.kid) + (D.kid ? pick("School Lunch", "lunch", [["", "None"], ...Object.entries(SCHOOLS)], D.lunch || "") : ""), { foot: "Child profiles don't need an email or password. Children can have events, chores, stars, and school lunches." })}
+    ${D.id && !p?.uid && !D.kid ? group(D.link ? `<div class="f"><input readonly id="invlink" value="${esc(D.link)}" aria-label="Invitation Link"></div>${actRow("share", "Share Invitation")}` : actRow("invite", "Create Invitation"), { title: "Invitation", foot: `Send ${esc(p?.name)} a private link to join. It can be used once and expires in 7 days.` }) : ""}
+    ${D.id && !p?.uid ? del("personDel", "Remove Member") : ""}</div></form>`;
   },
   meal() {
     const m = D.m, past = [...new Set(S.meals.map(x => x.title))].sort();
-    return `<form data-f="meal">${dh(D.id ? "Edit meal" : "Plan a meal")}<label>What are you having?<input name="title" required maxlength="100" value="${esc(m.title)}" list="pastmeals" autocomplete="off" data-c="mealTitle"></label><datalist id="pastmeals">${past.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
-    <div class="two"><label>Day<input type="date" name="date" required value="${m.date}"></label><label>Meal<select name="slot">${SLOTS.map(([v, l]) => opt(v, l, m.slot)).join("")}</select></label></div>
-    <label>Ingredients, one per line<textarea name="items" rows="5" maxlength="3000">${esc(m.items)}</textarea></label>
-    <label>Recipe link (optional)<input name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" placeholder="https://"></label>
-    ${err()}<button class="btn wide">${D.id ? "Save changes" : "Save meal"}</button>${D.id ? `${D.orig.items?.length ? '<button type="button" class="btn plain wide" data-a="shopMeal">Add ingredients to groceries</button>' : ""}<button type="button" class="btn danger wide" data-a="mealDel">Delete meal</button>` : ""}</form>`;
+    return `<form data-f="meal">${bar(D.id ? "Edit Meal" : "New Meal", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(input(`name="title" required maxlength="100" value="${esc(m.title)}" list="pastmeals" autocomplete="off" data-c="mealTitle"`, "Title") + when("Date", 'name="date"', m.date) + pick("Meal", "slot", SLOTS, m.slot))}<datalist id="pastmeals">${past.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    ${group(`<div class="f"><textarea name="items" rows="5" maxlength="3000" placeholder="Ingredients" aria-label="Ingredients">${esc(m.items)}</textarea></div>${D.id && D.orig.items?.length ? actRow("shopMeal", "Add Ingredients to Groceries") : ""}`, { title: "Ingredients", foot: "Enter one ingredient per line." })}
+    ${group(input(`name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" autocomplete="off"`, "Recipe Link"))}
+    ${del("mealDel", "Delete Meal")}</div></form>`;
   },
   whoDid() {
-    const own = persons().find(p => p.id === D.c.pid), rest = persons().filter(p => p.id !== own?.id);
-    return `<div class="pane">${dh("Who did it?")}<p style="margin:0">${esc(D.c.title)}, ${D.c.stars} star${D.c.stars === 1 ? "" : "s"}</p>${own ? `<button class="btn wide" data-a="did" data-v="${own.id}">${esc(own.name)} did it</button>${rest.length ? '<p class="soft" style="margin:0">Or someone else:</p>' : ""}` : ""}<div class="who">${rest.map(p => `<button data-a="did" data-v="${p.id}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`;
+    const own = persons().find(p => p.id === D.c.pid), all = own ? [own, ...persons().filter(p => p.id !== own.id)] : persons();
+    return `<div>${bar("Completed By")}<div class="body"><p class="lead-in">${esc(D.c.title)} earns ${D.c.stars} star${D.c.stars === 1 ? "" : "s"}.</p>${group(all.map(p => `<button class="row" style="width:100%" data-a="did" data-v="${p.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span>${p === own ? '<span class="end">Assigned</span>' : ""}</button>`).join(""))}</div></div>`;
   },
-  reward() { return `<form data-f="reward">${dh(D.id ? "Edit reward" : "New reward")}<label>Reward<input name="title" required maxlength="80" value="${esc(D.title)}" autocomplete="off"></label><label>Cost in stars<input name="cost" type="number" inputmode="numeric" required min="1" max="999" value="${esc(D.cost)}"></label><button class="btn wide">${D.id ? "Save changes" : "Add reward"}</button>${D.id ? '<button type="button" class="btn danger wide" data-a="rewardDel">Delete reward</button>' : ""}</form>`; },
-  redeem() { return `<div class="pane">${dh("Redeem reward")}<p style="margin:0">${esc(D.r.title)} costs ${D.r.cost} star${D.r.cost === 1 ? "" : "s"}. Who's spending them?</p><div class="rows">${persons().map(p => { const b = balance(p.id), ok = b >= D.r.cost; return `<button class="person" data-a="spend" data-v="${p.id}" ${ok ? "" : 'disabled style="opacity:.55"'}>${disc(p)}<div><b>${esc(p.name)}</b><div class="soft small">${ok ? "Has enough" : `Needs ${D.r.cost - b} more`}</div></div>${stars(b)}</button>`; }).join("")}</div></div>`; },
-  setpin() { return `<form data-f="setpin">${dh("Set up a shared iPad")}<p style="margin:0">Choose a 4-digit PIN for Family settings on this iPad.</p><div class="two"><label>PIN<input class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"></label><label>PIN again<input class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"></label></div>${err()}<button class="btn wide">Turn on Shared iPad</button></form>`; },
-  pin() { return `<form data-f="pin">${dh("Enter PIN")}<label>4-digit PIN<input class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off" autofocus></label>${err()}<button class="btn wide">Unlock settings</button>${store.demo ? "" : '<button type="button" class="link" data-a="forgot">I forgot the PIN</button>'}</form>`; },
-  forgot() { return `<form data-f="forgot">${dh("Forgot the PIN?")}<p style="margin:0">Enter the password for ${esc(S.user.email)}. That turns off Shared iPad, and you can set it up again with a new PIN.</p><label>Password<input name="password" type="password" required autocomplete="current-password"></label>${err()}<button class="btn wide">Turn off Shared iPad</button></form>`; },
-  import() { return `<form data-f="import">${dh("Import from Apple Calendar")}<p style="margin:0">Run the Calendar Export script in Scriptable first. It copies your events, so you can paste them here.</p><label>Copied events<textarea name="data" rows="5" required placeholder="Paste here"></textarea></label><p class="soft small" style="margin:0">Events come in for everyone. Open one to change who it's for. Importing twice won't create duplicates.</p>${err()}<button class="btn wide">Import events</button></form>`; },
+  reward() { return `<form data-f="reward">${bar(D.id ? "Edit Reward" : "New Reward", D.id ? "Save" : "Add")}<div class="body">${err()}${group(input(`name="title" required maxlength="80" value="${esc(D.title)}" autocomplete="off"`, "Title") + field("Stars Required", `<input name="cost" type="number" inputmode="numeric" required min="1" max="999" value="${esc(D.cost)}">`))}${del("rewardDel", "Delete Reward")}</div></form>`; },
+  redeem() { return `<div>${bar("Redeem Reward")}<div class="body"><p class="lead-in">${esc(D.r.title)} costs ${D.r.cost} star${D.r.cost === 1 ? "" : "s"}.</p>${group(persons().map(p => { const b = balance(p.id), ok = b >= D.r.cost; return `<button class="row" style="width:100%${ok ? "" : ";opacity:.5"}" data-a="spend" data-v="${p.id}" ${ok ? "" : "disabled"}><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}<span>${esc(p.name)}${ok ? "" : `<span class="sub">${D.r.cost - b} more needed</span>`}</span></span><span class="end">${stars(b)}</span></button>`; }).join(""), { title: "Redeem For" })}</div></div>`; },
+  setpin() { return `<form data-f="setpin">${bar("Set Passcode", "Turn On")}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "4-Digit Passcode") + input('class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "Verify Passcode"), { foot: "This passcode protects the Family settings on this iPad." })}</div></form>`; },
+  pin() { return `<form data-f="pin">${bar("Enter Passcode", "Unlock", false)}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off" autofocus', "4-Digit Passcode"))}${store.demo ? "" : group(actRow("forgot", "Forgot Passcode?"))}</div></form>`; },
+  forgot() { return `<form data-f="forgot">${bar("Reset Passcode", "Continue")}<div class="body">${err()}${group(input('name="password" type="password" required autocomplete="current-password"', "Password"), { foot: `Enter the password for ${esc(S.user.email)}. This turns off Shared iPad. You can turn it on again with a new passcode.` })}</div></form>`; },
+  import() { return `<form data-f="import">${bar("Import Events", "Import")}<div class="body">${err()}${group('<div class="f"><textarea name="data" rows="6" required placeholder="Paste Events" aria-label="Paste Events"></textarea></div>', { foot: "Run the Calendar Export script in Scriptable, then paste here. Events are added for everyone, and you can change that for each event. Importing again won't create duplicates." })}</div></form>`; },
 };
 /* Copy typed values into the draft before redrawing */
 function sync() {
@@ -958,11 +1007,11 @@ async function addPhotos(files) {
 }
 
 /* ============ Taps, typing, submitting ============ */
-const niceErr = e => ({ "auth/email-already-in-use": "That email already has an account. Sign in instead.", "auth/invalid-credential": "That email and password don't match.", "auth/wrong-password": "That email and password don't match.", "auth/user-not-found": "That email and password don't match.", "auth/weak-password": "Use a longer password.", "auth/invalid-email": "Check the email address.", "auth/too-many-requests": "Too many tries. Wait a few minutes.", "auth/network-request-failed": "No internet connection.", "auth/operation-not-allowed": "Turn on Email/Password sign-in in Firebase first.", "auth/admin-restricted-operation": "New accounts are turned off in Firebase.", "permission-denied": "Firebase refused that. Check the database rules, or ask for a new invite." }[e.code] || e.message);
+const niceErr = e => ({ "auth/email-already-in-use": "An account already exists for this email. Sign in instead.", "auth/invalid-credential": "The email or password is incorrect.", "auth/wrong-password": "The email or password is incorrect.", "auth/user-not-found": "The email or password is incorrect.", "auth/weak-password": "Enter a longer password.", "auth/invalid-email": "Enter a valid email address.", "auth/too-many-requests": "Too many attempts. Try again in a few minutes.", "auth/network-request-failed": "No internet connection.", "auth/operation-not-allowed": "Email sign-in isn't turned on for this app.", "auth/admin-restricted-operation": "New accounts aren't being accepted.", "permission-denied": "You don't have permission to do that. If you were invited, ask for a new invitation." }[e.code] || e.message);
 const gErr = m => { const n = $("#gerr"); if (n) n.textContent = m; };
-const dErr = m => { if (!D) return toast(m); D.err = m; const n = $("#derr"); if (n) { n.textContent = m; n.hidden = !m; } };
+const dErr = m => { if (!D) return toast(m); D.err = m; const n = $("#derr"); if (n) { n.textContent = m; if (m) n.scrollIntoView({ block: "center" }); } };
 const find = (k, id) => S[k].find(x => x.id === id);
-const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} already has that color. Pick another.`); };
+const colorTaken = (people, c, id) => { const o = usedColors(people, id).get(c); if (o) throw new Error(`${o.name} is already using that color. Choose another.`); };
 
 const ACT = {
   tab(v) { if (v !== "family") V.open = false; V.tab = v; render(); scrollTo(0, 0); },
@@ -978,7 +1027,7 @@ const ACT = {
   dwho(v) { sync(); D.ask = false; D.err = ""; const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
   dday(v) { sync(); const o = D.e || D.c, n = +v; o.days = o.days.includes(n) ? o.days.filter(x => x !== n) : [...o.days, n]; drawD(); },
   cwho(v) { sync(); D.c.pid = v || null; drawD(); },
-  close() { closeD(); },
+  close() { closeD(); }, async yes() { const run = D.run; closeD(); await run(); },
   newChore() { openD({ kind: "chore", c: { title: "", pid: null, freq: "daily", days: [dow(today())], date: today(), stars: 0 } }); },
   chore(_, id) { const c = find("chores", id); if (c) openD({ kind: "chore", id, orig: structuredClone(c), c: { ...structuredClone(c), days: c.days?.length ? [...c.days] : [dow(today())] } }); },
   choreDel() { const { id, orig } = D; store.del("chores", id); closeD(); toast("Deleted", () => store.put("chores", id, orig)); },
@@ -995,10 +1044,10 @@ const ACT = {
   mealDel() { const { id, orig } = D; store.del("meals", id); closeD(); toast("Deleted", () => store.put("meals", id, orig)); },
   shopMeal() { const m = find("meals", D.id); closeD(); if (m) shop([m]); },
   shopWeek() { const sun = addDays(V.week, -dow(V.week)), sat = addDays(sun, 6); shop(S.meals.filter(m => m.date >= sun && m.date <= sat && m.date >= today() && m.items?.length && !m.added)); },
-  async pushOn() { await pushOn(); render(); toast("Reminders are on"); }, async pushOff() { await pushOff(); render(); toast("Reminders are off"); },
-  async pushTest() { await pushApi("/test", { device: local.get("fc-dev") }); toast("Test sent"); },
+  async pushOn() { await pushOn(); render(); toast("Notifications turned on"); }, async pushOff() { await pushOff(); render(); toast("Notifications turned off"); },
+  async pushTest() { await pushApi("/test", { device: local.get("fc-dev") }); toast("Test notification sent"); },
   async findPush() { keyAt = 0; S.pushKey = undefined; render(); await findPush(); }, show() { startShow(); }, unlock() { openD({ kind: "pin" }); }, forgot() { openD({ kind: "forgot" }); },
-  async photoDel(_, id) { if (confirm("Delete this photo?")) await store.delPhoto(id); },
+  photoDel(_, id) { confirmD("Delete Photo", "This photo will be deleted for everyone in your family.", "Delete Photo", () => store.delPhoto(id)); },
   itemTick(_, id) { const i = find("items", id); if (i) store.patch("items", id, { done: !i.done }); },
   itemDel(_, id) { const i = structuredClone(find("items", id)); store.del("items", id); toast("Deleted", () => store.put("items", id, i)); },
   clear(_, id) { const gone = structuredClone(S.items.filter(i => i.listId === id && i.done)); store.del("items", gone.map(i => i.id)); toast(`Cleared ${gone.length}`, () => gone.forEach(i => store.put("items", i.id, i))); },
@@ -1011,10 +1060,10 @@ const ACT = {
   color(v) { sync(); D.color = v; D.err = ""; drawD(); },
   async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
   async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
-  async personDel() { const id = D.id; if (!confirm(`Remove ${S.family.people[id].name}? Their events and chores stay, but won't belong to anyone.`)) return; await store.people(p => { if (p[id]?.uid) throw new Error("They've joined since you opened this, so they weren't removed."); delete p[id]; }); closeD(); toast("Removed"); },
+  personDel() { const id = D.id, name = S.family.people[id].name; confirmD("Remove Member", `${esc(name)} will be removed from your family. Their events and chores will stay, but won't be assigned to anyone.`, "Remove Member", async () => { await store.people(p => { if (p[id]?.uid) throw new Error("This member has already joined, so they weren't removed."); delete p[id]; }); toast("Member removed"); }); },
   import() { openD({ kind: "import" }); },
   authMode(v) { V.auth = v; render(); },
-  async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Type your email first, then tap Reset my password."); await store.reset(m); gErr("If that email has an account, a reset link is on its way. Check spam too."); },
+  async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Enter your email, then tap Forgot Password."); await store.reset(m); gErr("If an account exists for that email, a reset link is on its way."); },
   async signOut() { V.auth = null; await store.signOut(); local.set("fc-shared", null); local.set("fc-pin", null); V.open = false; }, retry() { store ? store.retry() : location.reload(); },
   async claim() { await store.claim(); },
 };
@@ -1028,7 +1077,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const c = e.target.dataset?.c; if (!c || drawing) return;
   if (c === "wall") { local.set("fc-wall", e.target.checked ? "1" : null); awake(); render(); return; }
-  if (c === "shared") { const on = e.target.checked; e.target.checked = !on; if (on) openD({ kind: "setpin" }); else { setShared(false); V.open = false; render(); toast("Shared iPad is off"); } return; }
+  if (c === "shared") { const on = e.target.checked; e.target.checked = !on; if (on) openD({ kind: "setpin" }); else { setShared(false); V.open = false; render(); toast("Shared iPad turned off"); } return; }
   if (c === "slides") { local.set("fc-slides", e.target.checked ? null : "0"); return; }
   if (c === "photos") { addPhotos([...e.target.files]); return; }
   if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; drawD(); } return; }
@@ -1039,17 +1088,17 @@ document.addEventListener("change", e => {
   drawD();
 });
 document.addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target, k = f.dataset.f, btn = f.querySelector("button.btn, .icon:not([data-a])");
+  e.preventDefault(); const f = e.target, k = f.dataset.f, btn = f.querySelector(".done, button.btn, .plus");
   try {
     if (btn) btn.disabled = true;
     if (D) { sync(); dErr(""); }
     if (k === "item") { const i = f.querySelector("input"), text = i.value.trim(); if (text) { i.value = ""; store.put("items", newId(), { listId: f.dataset.id, text: text.slice(0, 200), done: false, at: Date.now() }); } }
     if (k === "event") {
       const d = D.e;
-      if (!d.title.trim()) throw new Error("Give the event a title."); if (D.ask) throw new Error("Choose who it's for, or Everyone.");
-      if (d.endDate < d.date || (!d.allDay && d.endDate === d.date && d.end < d.start)) throw new Error("The end is before the start.");
-      if (d.freq.startsWith("weekly") && !d.days.length) throw new Error("Pick at least one day.");
-      if (d.freq && d.until && d.until < d.date) throw new Error("The last day is before the event starts.");
+      if (!d.title.trim()) throw new Error("Enter a title for this event."); if (D.ask) throw new Error("Choose who this event is for.");
+      if (d.endDate < d.date || (!d.allDay && d.endDate === d.date && d.end < d.start)) throw new Error("The end must be after the start.");
+      if (d.freq.startsWith("weekly") && !d.days.length) throw new Error("Select at least one day.");
+      if (d.freq && d.until && d.until < d.date) throw new Error("End Repeat must be after the event starts.");
       if (d.freq.startsWith("weekly") && !(D.orig?.repeat) && !d.days.includes(dow(d.date))) d.days.push(dow(d.date));
       const next = fromDraft(d);
       if (!D.id) { store.put("events", newId(), next); closeD(); toast("Event added"); }
@@ -1057,7 +1106,7 @@ document.addEventListener("submit", async e => {
       else { store.put("events", D.id, { ...bare(D.orig), ...next }); closeD(); toast("Saved"); }
     }
     if (k === "chore") {
-      const c = D.c; if (!c.title.trim()) throw new Error("Give the chore a name."); if (c.freq === "weekly" && !c.days.length) throw new Error("Pick at least one day.");
+      const c = D.c; if (!c.title.trim()) throw new Error("Enter a title for this chore."); if (c.freq === "weekly" && !c.days.length) throw new Error("Select at least one day.");
       const v = { title: c.title.trim(), pid: c.pid, freq: c.freq, days: c.freq === "weekly" ? [...c.days].sort() : [], date: c.date || today(), stars: Number(c.stars) || 0 };
       D.id ? store.patch("chores", D.id, v) : store.put("chores", newId(), { ...v, done: {} }); closeD(); toast("Saved");
     }
@@ -1065,27 +1114,27 @@ document.addEventListener("submit", async e => {
     if (k === "reward") { const v = { title: D.title.trim(), cost: Math.max(1, Math.round(Number(D.cost)) || 1) }; if (!v.title) return; store.put("rewards", D.id || newId(), v); closeD(); toast("Saved"); }
     if (k === "meal") {
       const m = D.m, items = m.items.split("\n").map(x => x.trim()).filter(Boolean), id = `${m.date}_${m.slot}`, link = m.link.trim();
-      if (!m.title.trim()) throw new Error("Type what you're having."); if (link && !safeLink(link)) throw new Error("The link should start with https://");
-      if (id !== D.id && find("meals", id)) throw new Error(`${slotName(m.slot)} is already planned that day. Edit that one instead.`);
+      if (!m.title.trim()) throw new Error("Enter a title for this meal."); if (link && !safeLink(link)) throw new Error("Enter a recipe link that starts with https://");
+      if (id !== D.id && find("meals", id)) throw new Error(`${slotName(m.slot)} is already planned for that day.`);
       const v = { date: m.date, slot: m.slot, title: m.title.trim(), link, items, added: !!D.orig?.added && JSON.stringify(D.orig.items) === JSON.stringify(items) };
       if (D.id && id !== D.id) store.del("meals", D.id); store.put("meals", id, v); closeD(); toast("Saved");
     }
-    if (k === "setpin") { const { pin, pin2 } = D; if (!/^\d{4}$/.test(pin)) throw new Error("Use 4 numbers."); if (pin !== pin2) throw new Error("Those PINs don't match."); local.set("fc-pin", await pinHash(pin, newId(8))); setShared(true); closeD(); ACT.tab("today"); toast("Shared iPad is on"); }
+    if (k === "setpin") { const { pin, pin2 } = D; if (!/^\d{4}$/.test(pin)) throw new Error("Enter a 4-digit passcode."); if (pin !== pin2) throw new Error("The passcodes don't match."); local.set("fc-pin", await pinHash(pin, newId(8))); setShared(true); closeD(); ACT.tab("today"); toast("Shared iPad turned on"); }
     if (k === "pin") {
-      const left = Math.ceil((pinWait - Date.now()) / 1000); if (left > 0) throw new Error(`Too many tries. Wait ${left} seconds.`);
+      const left = Math.ceil((pinWait - Date.now()) / 1000); if (left > 0) throw new Error(`Too many attempts. Try again in ${left} seconds.`);
       if (await pinOk(D.pin)) { pinMisses = 0; V.open = true; closeD(); render(); }
-      else { if (++pinMisses >= 5) { pinMisses = 0; pinWait = Date.now() + 60000; } f.pin.value = ""; throw new Error("That's not the PIN."); }
+      else { if (++pinMisses >= 5) { pinMisses = 0; pinWait = Date.now() + 60000; } f.pin.value = ""; throw new Error("Incorrect passcode."); }
     }
-    if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad is off"); }
+    if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad turned off"); }
     if (k === "fam") { await store.rename(D.name.trim() || S.family.name); closeD(); }
     if (k === "person") {
-      const { id, color } = D, name = D.name.trim(), kid = !!D.kid, lunch = kid ? D.lunch || "" : ""; if (!name) throw new Error("Type a name.");
-      await store.people(p => { if (id) { if (!p[id]) throw new Error("That person was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch }; });
+      const { id, color } = D, name = D.name.trim(), kid = !!D.kid, lunch = kid ? D.lunch || "" : ""; if (!name) throw new Error("Enter a name.");
+      await store.people(p => { if (id) { if (!p[id]) throw new Error("This member was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch }; });
       closeD(); toast(id ? "Saved" : `${name} added`);
     }
     if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); }
     if (k === "auth") { const m = $("#a-mail").value.trim(), p = $("#a-pass").value; gErr(""); await (f.dataset.v === "up" ? store.signUp(m, p) : store.signIn(m, p)); }
-    if (k === "create") { const names = [$("#c-me").value.trim(), $("#c-other").value.trim()].filter(Boolean); if (!$("#c-me").value.trim()) throw new Error("Type your name."); await store.create($("#c-fam").value.trim() || "Our family", names); }
+    if (k === "create") { const names = [$("#c-me").value.trim(), $("#c-other").value.trim()].filter(Boolean); if (!$("#c-me").value.trim()) throw new Error("Enter your name."); await store.create($("#c-fam").value.trim() || "Our Family", names); }
   } catch (x) { console.error(x); f.closest("dialog") ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
   finally { if (btn?.isConnected) btn.disabled = false; }
 });
@@ -1121,7 +1170,7 @@ setInterval(idle, 5000); awake();
   if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(console.error); navigator.serviceWorker.addEventListener("message", e => { if (/^\d{4}-\d\d-\d\d$/.test(e.data?.openDay || "")) { V.jump = e.data.openDay; if (S.mode === "app") render(); } }); setInterval(() => pushCheck().catch(console.error), 4000); }
   render();
   try { store = await firebaseStore({ projectId: c.projectId.trim(), apiKey: c.apiKey.trim() }); }
-  catch (e) { console.error(e); S.mode = "error"; S.error = "Couldn't load. Check your internet connection and the two values in config.js."; render(); }
+  catch (e) { console.error(e); S.mode = "error"; S.error = "Check your internet connection and try again."; render(); }
 })();
 </script>
 </body>
