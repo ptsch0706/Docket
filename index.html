@@ -1297,7 +1297,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.4";
+const VERSION = "0.5.5";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1607,9 +1607,9 @@ const DLG = {
     ${group(input(`name="name" maxlength="40" value="${esc(D.name || "")}" autocomplete="off"`, "Name (Optional)") + `<div class="pad"><div class="quick">${[1, 3, 5, 10, 15, 20, 30, 60].map(n => `<button type="button" data-a="timerGo" data-v="${n}">${n === 60 ? "1 hr" : n + " min"}</button>`).join("")}</div></div>` + `<div class="f"><span>Other</span><div class="dt"><input type="number" name="mins" inputmode="numeric" min="1" max="1440" value="${esc(D.mins || "")}" placeholder="Min" aria-label="Minutes" style="width:76px"><button class="btn" style="min-height:36px;padding:0 16px;border-radius:8px">Start</button></div></div>`, { title: "New Timer", foot: pushIsOn() && (S.pushKey || known()) ? "You'll also get a notification when time is up, even if Docket is closed." : "Keep Docket open to hear the timer. To get an alert when it's closed, turn on notifications in Family > Notifications." })}</div></form>`;
   },
   widget() {
-    const on = local.get("fc-widget"), step = (n, t) => `<div class="row" style="align-items:baseline"><span class="soft" style="width:1.7em;flex:none;margin-left:16px">${n}</span><span class="txt">${t}</span></div>`;
+    const on = local.get("fc-widget");
     return `<div>${bar("Home Screen Widget", "", true, "Done")}<div class="body">${err()}
-    ${!S.pushKey ? group(empty(known() ? OUT : "Widgets haven't been set up for your family yet.")) : `${group(step(1, 'Install the free <a class="text" style="min-height:0;padding:0" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">Scriptable</a> app.') + step(2, "Copy the widget script below.") + step(3, "In Scriptable, tap +, paste the script, and name it Docket. Then tap Done.") + step(4, "Touch and hold your Home Screen, tap Edit, then Add Widget. Choose Scriptable and a size.") + step(5, "Touch and hold the new widget, tap Edit Widget, and choose Docket for Script."), { title: "Set Up" })}
+    ${!S.pushKey ? group(empty(known() ? OUT : "Widgets haven't been set up for your family yet.")) : `${group(step(1, SCRIPTABLE) + step(2, "Copy the widget script below.") + step(3, "In Scriptable, tap +, paste the script, and name it Docket. Then tap Done.") + step(4, "Touch and hold your Home Screen, tap Edit, then Add Widget. Choose Scriptable and a size.") + step(5, "Touch and hold the new widget, tap Edit Widget, and choose Docket for Script."), { title: "Set Up" })}
     ${group(actRow("widgetCopy", on ? "Copy Widget Script" : "Create Widget Script", "mid") + (on ? actRow("widgetOff", "Turn Off My Widgets", "red mid") : ""), { foot: "The script includes a private code that lets it view, but not change, your family's calendar. Don't share it. Turning off widgets stops every widget you've set up." })}`}</div></div>`;
   },
   extevent() {
@@ -1710,7 +1710,12 @@ const DLG = {
   setpin() { return `<form data-f="setpin">${bar("Set Passcode", "Turn On")}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "4-Digit Passcode") + input('class="pin" name="pin2" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"', "Verify Passcode"), { foot: "This passcode protects Family settings, and changes to chores, routines, and rewards, on this iPad." })}</div></form>`; },
   pin() { return `<form data-f="pin">${bar("Enter Passcode", "Unlock", false)}<div class="body">${err()}${group(input('class="pin" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off" autofocus', "4-Digit Passcode"))}${store.demo ? "" : group(actRow("forgot", "Forgot Passcode?"))}</div></form>`; },
   forgot() { return `<form data-f="forgot">${bar("Reset Passcode", "Continue")}<div class="body">${err()}${group(input('name="password" type="password" required autocomplete="current-password"', "Password"), { foot: `Enter the password for ${esc(S.user.email)}. This turns off Shared iPad. You can turn it on again with a new passcode.` })}</div></form>`; },
-  import() { return `<form data-f="import">${bar("Import Events", "Import")}<div class="body">${err()}${group('<div class="f"><textarea name="data" rows="6" required placeholder="Paste Events" aria-label="Paste Events"></textarea></div>', { foot: "Run the Calendar Export script in Scriptable, then paste here. Events are added for everyone, and you can change that for each event. Importing again won't create duplicates." })}</div></form>`; },
+  import() {
+    return `<form data-f="import">${bar("Import Events", "Import")}<div class="body">${err()}
+    ${group(step(1, SCRIPTABLE) + step(2, "Enter your calendar's name below, then copy the script.") + step(3, "In Scriptable, tap +, paste the script, and tap the play button. Allow access to your calendar if asked.") + step(4, "Come back here, paste your events, and tap Import."), { title: "How to Import" })}
+    ${group(input(`name="calname" maxlength="100" value="${esc(D.calname)}" autocomplete="off" autocapitalize="words" spellcheck="false"`, "Calendar Name") + actRow("exportCopy", "Copy Script", "mid"), { title: "Calendar Name", foot: "Enter the name exactly as it appears in Apple Calendar. The script only reads your calendar and never changes it. It copies the last 30 days and the next year." })}
+    ${group(`<div class="f"><textarea name="data" rows="5" required placeholder="Paste Events" aria-label="Paste Events">${esc(D.data)}</textarea></div>`, { title: "Your Events", foot: "Events are added for everyone, and you can change that for each event. Importing again won't create duplicates." })}</div></form>`;
+  },
 };
 function searchHTML(q) {
   const k = q.trim().toLowerCase(), t = today(); if (k.length < 2) return ""; const hit = (...x) => x.some(v => (v || "").toLowerCase().includes(k));
@@ -1766,6 +1771,9 @@ function saveScope(which) {
   closeD(); toast("Saved");
 }
 let widgetText = "";
+const step = (n, t) => `<div class="row" style="align-items:baseline"><span class="soft" style="width:1.7em;flex:none;margin-left:16px">${n}</span><span class="txt">${t}</span></div>`, SCRIPTABLE = 'Install the free <a class="text" style="min-height:0;padding:0" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">Scriptable</a> app.';
+let exportText = "";
+async function loadExport() { const r = await fetch("calendar-export.js"); if (!r.ok) throw new Error("Docket couldn't connect. Check your internet connection."); exportText = await r.text(); }
 async function loadWidget() { const r = await fetch("widget.js"); if (!r.ok) throw new Error("Docket couldn't connect. Check your internet connection."); widgetText = await r.text(); }
 let toastT;
 function toast(msg, undo) {
@@ -1951,7 +1959,12 @@ const ACT = {
       toast("Member removed");
     });
   },
-  import() { openD({ kind: "import" }); },
+  import() { openD({ kind: "import", calname: "Shared", data: "" }); loadExport().catch(() => {}); }, // fetched early: iPhone only allows copying right after a tap
+  async exportCopy() {
+    const name = $("dialog [name=calname]").value.trim(); if (!name) throw new Error("Enter your calendar's name.");
+    dErr(""); if (!exportText) { await loadExport(); }
+    await navigator.clipboard.writeText(exportText.replace(/const CALENDAR = .*;/, () => `const CALENDAR = ${JSON.stringify(name)};`)); toast("Script copied");
+  },
   authMode(v) { V.auth = v; render(); },
   async reset() { const m = $("#a-mail").value.trim(); if (!m) return gErr("Enter your email, then tap Forgot Password."); await store.reset(m); gErr("If an account exists for that email, a reset link is on its way."); },
   async signOut() { V.auth = null; if (news.size) await Promise.race([sendNews(), new Promise(r => setTimeout(r, 3000))]); await store.signOut(); local.set("fc-shared", null); local.set("fc-pin", null); local.set("fc-widget", null); V.open = false; }, retry() { store ? store.retry() : location.reload(); },
