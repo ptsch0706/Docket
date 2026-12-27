@@ -108,6 +108,7 @@ nav svg{width:25px;height:25px}
 .disc.s{width:18px;height:18px;font-size:10px}.disc.l{width:40px;height:40px;font-size:18px}
 .discs{display:inline-flex;gap:3px;flex:none}
 .who{display:flex;gap:8px;flex-wrap:wrap}
+.who.solo{justify-content:center;margin-bottom:18px}
 .who button{display:flex;align-items:center;gap:7px;padding:0 14px 0 6px;border-radius:99px;background:var(--fill);font-weight:500;font-size:15px;min-height:40px}
 .who button:not(:has(.disc)){padding-left:14px}
 .who button[aria-pressed=true]{background:var(--c,var(--every));color:var(--t,#fff);font-weight:600}
@@ -462,7 +463,7 @@ function demoStore() {
     async addPhoto(id, meta, data) { pics[id] = data; S.photos = [...S.photos, { ...meta, id }]; again(); },
     async photo(id) { return pics[id]; }, async delPhoto(id) { this.del("photos", id); }, async fold() {},
     async people(fn) { const n = structuredClone(S.family.people); fn(n); S.family.people = n; again(); },
-    async dropMember(id, uid, rs) { S.routines = S.routines.filter(r => !rs.includes(r.id)); const n = structuredClone(S.family.people); delete n[id]; S.family.people = n; again(); },
+    async dropMember(id, uid, rs) { S.routines = S.routines.flatMap(r => { const hit = rs.find(x => x[0] === r.id); return !hit ? [r] : hit[1] ? [{ ...r, ...hit[1] }] : []; }); const n = structuredClone(S.family.people); delete n[id]; S.family.people = n; again(); },
     async rename(name) { S.family.name = name; again(); }, async fam(d) { for (const f in d) setPath(S.family, f, d[f]); again(); },
     async snapshot() { return packBackup(S); }, async saveBackup(b) { saves.unshift({ date: b.date, at: b.at, data: JSON.stringify(b) }); S.family.backupAt = b.at; again(); }, async backups() { return saves; },
     async invite() { throw new Error("Invitations are available after you sign in."); },
@@ -569,7 +570,8 @@ async function firebaseStore(cfg) {
       try {
         await F.runTransaction(db, async tx => {
           const f = (await tx.get(famRef())).data(), people = structuredClone(f.people), members = structuredClone(f.members); if ((people[id]?.uid || null) !== uid) throw new Error("This member just changed. Close this and try again.");
-          delete people[id]; if (uid) delete members[uid]; routines.forEach(x => tx.delete(ref("families", fid, "routines", x))); tx.update(famRef(), uid ? { people, members } : { people });
+          const there = []; for (const x of routines) if ((await tx.get(ref("families", fid, "routines", x[0]))).exists()) there.push(x);
+          delete people[id]; if (uid) delete members[uid]; there.forEach(([x, v]) => v ? tx.update(ref("families", fid, "routines", x), v) : tx.delete(ref("families", fid, "routines", x))); tx.update(famRef(), uid ? { people, members } : { people });
         });
       } catch (e) { throw denied(e); }
     },
@@ -582,7 +584,7 @@ async function firebaseStore(cfg) {
     async deleteAccount(pw) {
       needWeb(); const u = auth.currentUser, uid = u.uid, pid = S.family.members[uid], others = Object.keys(S.family.members).filter(x => x !== uid), clear = async (kind, ids) => { for (let i = 0; i < ids.length; i += 400) { const b = F.writeBatch(db); ids.slice(i, i + 400).forEach(x => b.delete(ref("families", fid, kind, x))); await b.commit(); } };
       await U.reauthenticateWithCredential(u, U.EmailAuthProvider.credential(u.email, pw));
-      const mine = S.routines.filter(r => r.pid === pid).map(r => r.id), pics = S.photos.map(p => p.id), id = fid;
+      const mine = leaveRoutines(pid), pics = S.photos.map(p => p.id), id = fid;
       if (S.pushKey) await pushApi("/forget", { uid }).catch(console.error);
       try {
         if (others.length) { stop(); await this.dropMember(pid, uid, mine); }
@@ -664,14 +666,29 @@ const GUESS = [[/teeth|tooth|floss/, "🪥"], [/bathroom|potty|toilet/, "🚽"],
 const guessPic = t => (GUESS.find(([re]) => re.test(t.toLowerCase())) || [0, "⭐"])[1];
 const partNow = () => { const h = new Date().getHours(); return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"; };
 const routinesOn = s => S.routines.filter(r => (r.days || []).includes(dow(s))).sort((a, b) => PARTS.findIndex(x => x[0] === a.part) - PARTS.findIndex(x => x[0] === b.part) || a.title.localeCompare(b.title));
-const stepDone = (r, s, id) => !!r.done?.[s]?.[id];
-const routineCount = (r, s) => (r.steps || []).filter(x => stepDone(r, s, x.id)).length;
-function tickStep(r, s, id) {
-  const on = !stepDone(r, s, id), all = r.steps.every(x => x.id === id ? on : stepDone(r, s, x.id)), p = { [`done.${s}.${id}`]: on ? true : DEL }, old = addDays(today(), -14);
+/* A routine can be for several people. Each has their own checkmarks and earns their own stars.
+   The first person's checkmarks are saved under the step alone, as they were when a routine had one person. */
+const routinePids = r => { const w = r.pids?.length ? r.pids : [r.pid], here = persons().map(p => p.id).filter(id => w.includes(id)); return here.length ? here : [r.pid]; };
+const routineNames = r => routinePids(r).map(id => S.family.people[id]?.name || "Anyone").join(", ");
+const myRoutinePid = r => { const w = routinePids(r), me = !shared() && S.family.members?.[S.user?.uid]; return w.includes(me) ? me : w[0]; };
+const stepKey = (r, id, pid) => pid === r.pid ? id : `${pid}_${id}`;
+const stepDone = (r, s, id, pid) => !!r.done?.[s]?.[stepKey(r, id, pid)];
+const routineCount = (r, s, pid) => (r.steps || []).filter(x => stepDone(r, s, x.id, pid)).length;
+function tickStep(r, s, id, pid) {
+  const on = !stepDone(r, s, id, pid), all = r.steps.every(x => x.id === id ? on : stepDone(r, s, x.id, pid)), p = { [`done.${s}.${stepKey(r, id, pid)}`]: on ? true : DEL }, old = addDays(today(), -14);
   for (const k in r.done) if (k < old) p["done." + k] = DEL;
-  const had = r.steps.every(x => stepDone(r, s, x.id)); store.patch("routines", r.id, p);
-  if (r.stars && S.family.people[r.pid] && all !== had) store.merge("wallets", r.pid, { log: { [`${r.id}_${s}`]: all ? { n: r.stars, t: r.title, at: Date.now() } : DEL } });
+  const had = r.steps.every(x => stepDone(r, s, x.id, pid)); store.patch("routines", r.id, p);
+  if (r.stars && S.family.people[pid] && all !== had) store.merge("wallets", pid, { log: { [`${r.id}_${s}`]: all ? { n: r.stars, t: r.title, at: Date.now() } : DEL } });
 }
+/* Change who a routine is for, keeping today's checkmarks with the right people */
+function assignRoutine(r, pids) {
+  if (pids.includes(r.pid)) return { pids, pid: r.pid };
+  const pid = pids[0], t = today(), next = { ...r, pid }, done = {};
+  for (const w of pids) for (const x of r.steps || []) if (stepDone(r, t, x.id, w)) done[stepKey(next, x.id, w)] = true;
+  return { pids, pid, done: Object.keys(done).length ? { [t]: done } : {} };
+}
+/* When someone leaves the family: routines that were only theirs go, and shared ones stay with the others */
+const leaveRoutines = id => S.routines.filter(r => routinePids(r).includes(id)).map(r => { const rest = routinePids(r).filter(x => x !== id); return [r.id, rest.length ? assignRoutine(r, rest) : null]; });
 
 /* ============ Birthdays and countdowns ============ */
 const birthdays = () => persons().filter(p => /^\d\d-\d\d$/.test(p.bday || "")).map(p => ({ id: "bday_" + p.id, title: `${p.name}'s Birthday`, date: "2000-" + p.bday, endDate: "2000-" + p.bday, allDay: true, start: "", end: "", people: [p.id], repeat: { freq: "yearly", every: 1, days: [], until: null }, except: [], location: "", notes: "", bday: true }));
@@ -842,6 +859,7 @@ function readBackup(text) {
   b.family.people = Object.fromEntries(Object.entries(b.family.people).filter(([id, p]) => ok(id) && p && typeof p.name === "string" && p.name));
   b.cals = b.cals.filter(c => Array.isArray(c.people)).map(c => ({ ...c, name: String(c.name || ""), url: String(c.url || "") }));
   for (const n of b.notes) { n.title = String(n.title || ""); n.text = String(n.text || ""); }
+  for (const r of b.routines) if (r.pids !== undefined) { r.pids = Array.isArray(r.pids) ? r.pids.filter(ok) : []; if (!r.pids.length) delete r.pids; }
   for (const c of [...b.chores, ...b.routines]) c.stars = Number(c.stars) || 0; for (const x of b.rewards) x.cost = Math.max(1, Number(x.cost) || 1);
   return b;
 }
@@ -1261,7 +1279,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1299,7 +1317,7 @@ function vToday() {
   const due = S.chores.filter(c => choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
   const list = lists()[0], meals = mealsOn(t), lay = layout(), pinned = notes().filter(n => n.pinned);
   const side = {
-    routines: rt.length ? group(rt.map(r => routineRow(r, t)).join(""), { title: "Routines" }) : "",
+    routines: rt.length ? group(routineRows(rt, t), { title: "Routines" }) : "",
     countdowns: cd.length ? group(cd.map(countRow).join(""), { title: "Countdowns" }) : "",
     meals: group(meals.map(mealRow).join("") + (meals.some(m => m.slot === "dinner") ? "" : planRow(t)) + lunchNow(), { title: "Meals" }),
     chores: group(due.length ? due.map(c => choreRow(c, t)).join("") : empty("No Chores Today"), { title: "Chores" }),
@@ -1341,9 +1359,10 @@ function choreRow(c, s, { sched = "", face = true } = {}) {
   return `<div class="row ${sched ? "" : "lead"} ${on ? "done" : ""}">${sched ? "" : tick(on, "choreTick", c.id, "Completed: " + c.title, p ? tint(p.color) : "", s)}<button class="txt" data-a="chore" data-id="${c.id}"><b>${esc(c.title)}</b>${sched ? `<span class="sub">${sched}</span>` : ""}</button>${end ? `<span class="end">${end}</span>` : ""}</div>`;
 }
 const unitText = (n, u) => n === 1 ? `Every ${u[0].toUpperCase() + u.slice(1)}` : `Every ${n} ${u[0].toUpperCase() + u.slice(1)}s`;
-function routineRow(r, s) {
-  const p = S.family.people[r.pid], n = routineCount(r, s), all = n === r.steps.length;
-  return `<button class="row" style="width:100%" data-a="routine" data-id="${r.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${p ? disc(p, "l") : ""}<span><b>${esc(r.title)}</b><span class="sub">${esc(p?.name || "Anyone")}, ${all ? "Completed" : `${n} of ${r.steps.length}`}</span></span></span><span class="end">${r.stars ? stars(r.stars) : ""}${chev}</span></button>`;
+const routineRows = (list, s) => list.flatMap(r => routinePids(r).map(pid => routineRow(r, s, pid))).join("");
+function routineRow(r, s, pid) {
+  const p = S.family.people[pid], n = routineCount(r, s, pid), all = n === r.steps.length;
+  return `<button class="row" style="width:100%" data-a="routine" data-id="${r.id}" data-v="${pid}"><span class="txt" style="display:flex;align-items:center;gap:12px">${p ? disc(p, "l") : ""}<span><b>${esc(r.title)}</b><span class="sub">${esc(p?.name || "Anyone")}, ${all ? "Completed" : `${n} of ${r.steps.length}`}</span></span></span><span class="end">${r.stars ? stars(r.stars) : ""}${chev}</span></button>`;
 }
 function vChores() {
   const seg = `<div class="head"><div class="seg" style="max-width:420px">${[["chores", "Chores"], ["routines", "Routines"], ["rewards", "Rewards"]].map(([v, l]) => `<button data-a="sub" data-v="${v}" aria-pressed="${V.sub === v}">${l}</button>`).join("")}</div></div>`;
@@ -1364,7 +1383,7 @@ function choresTab() {
 function routinesTab() {
   const t = today(), on = routinesOn(t), off = S.routines.filter(r => !on.includes(r)).sort((a, b) => a.title.localeCompare(b.title));
   if (!S.routines.length) return group(empty("No Routines"), { foot: "Routines are picture checklists for things like getting ready for school or bed. Tap the plus button to add one." });
-  return `<div class="stack">${PARTS.map(([v, l]) => { const x = on.filter(r => r.part === v); return x.length ? group(x.map(r => routineRow(r, t)).join(""), { title: l }) : ""; }).join("") || group(empty("No Routines Today"))}${off.length ? group(off.map(r => `<button class="row" style="width:100%" data-a="editRoutine" data-id="${r.id}"><span class="txt"><b>${esc(r.title)}</b><span class="sub">${esc(S.family.people[r.pid]?.name || "Anyone")}, ${(r.days || []).map(d => DAYS[d].slice(0, 3)).join(", ")}</span></span><span class="end">${chev}</span></button>`).join(""), { title: "Other Routines" }) : ""}</div>`;
+  return `<div class="stack">${PARTS.map(([v, l]) => { const x = on.filter(r => r.part === v); return x.length ? group(routineRows(x, t), { title: l }) : ""; }).join("") || group(empty("No Routines Today"))}${off.length ? group(off.map(r => `<button class="row" style="width:100%" data-a="editRoutine" data-id="${r.id}"><span class="txt"><b>${esc(r.title)}</b><span class="sub">${esc(routineNames(r))}: ${(r.days || []).map(d => DAYS[d].slice(0, 3)).join(", ")}</span></span><span class="end">${chev}</span></button>`).join(""), { title: "Other Routines" }) : ""}</div>`;
 }
 function rewardsTab() {
   const rw = [...S.rewards].sort((a, b) => a.cost - b.cost);
@@ -1637,17 +1656,17 @@ const DLG = {
   },
   routine() {
     const r = find("routines", D.id); if (!r) return `<div>${bar("Routine", "", true, "Done")}<div class="body">${group(empty("This routine was deleted"))}</div></div>`;
-    const p = S.family.people[r.pid], n = routineCount(r, D.day), all = r.steps.length && n === r.steps.length;
+    const w = routinePids(r); if (!w.includes(D.pid)) D.pid = myRoutinePid(r); const p = S.family.people[D.pid], n = routineCount(r, D.day, D.pid), all = r.steps.length && n === r.steps.length;
     return `<div><header class="bar"><button type="button" data-a="close">Done</button><h2 tabindex="-1" autofocus>${esc(r.title)}</h2><button type="button" style="justify-self:end" data-a="editRoutine" data-id="${r.id}">Edit</button></header><div class="body" style="${p ? tint(p.color) : ""}">
-    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${r.steps.length}" aria-valuenow="${n}"><i style="width:${r.steps.length ? n / r.steps.length * 100 : 0}%"></i></div>
+    ${w.length > 1 ? `<div class="who solo">${w.map(id => { const x = S.family.people[id]; return `<button type="button" data-a="rtFor" data-v="${id}" aria-pressed="${id === D.pid}" style="${tint(x.color)}">${disc(x)}${esc(x.name)}</button>`; }).join("")}</div>` : ""}<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${r.steps.length}" aria-valuenow="${n}"><i style="width:${r.steps.length ? n / r.steps.length * 100 : 0}%"></i></div>
     <p class="lead-in big" role="status">${all ? `All done${p ? ", " + esc(p.name) : ""}!${r.stars ? ` ${stars(r.stars)}` : ""}` : `${n} of ${r.steps.length}`}</p>
-    <div class="tiles">${r.steps.map(x => `<button class="tile" role="checkbox" aria-checked="${stepDone(r, D.day, x.id)}" data-a="step1" data-id="${esc(x.id)}"><span class="pic1">${esc(x.pic)}</span><span>${esc(x.text)}</span><i>${ico("check")}</i></button>`).join("")}</div></div></div>`;
+    <div class="tiles">${r.steps.map(x => `<button class="tile" role="checkbox" aria-checked="${stepDone(r, D.day, x.id, D.pid)}" data-a="step1" data-id="${esc(x.id)}"><span class="pic1">${esc(x.pic)}</span><span>${esc(x.text)}</span><i>${ico("check")}</i></button>`).join("")}</div></div></div>`;
   },
   editroutine() {
     const r = D.rt;
     return `<form data-f="routine">${bar(D.id ? "Edit Routine" : "New Routine", D.id ? "Save" : "Add")}<div class="body">${err()}
     ${group(input(`name="title" required maxlength="60" value="${esc(r.title)}" autocomplete="off"`, "Title") + pick("Time of Day", "part", PARTS, r.part) + pick("Stars", "stars", [0, 1, 2, 3, 5, 10].map(n => [n, n || "None"]), r.stars || 0))}
-    ${group(`<div class="pad"><div class="who">${persons().map(p => `<button type="button" data-a="rwho" data-v="${p.id}" aria-pressed="${r.pid === p.id}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`, { title: "Assigned To" })}
+    ${group(`<div class="pad"><div class="who">${persons().map(p => `<button type="button" data-a="rwho" data-v="${p.id}" aria-pressed="${r.pids.includes(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`, { title: "Assigned To", foot: r.pids.length > 1 ? "Each person has their own checklist and earns their own stars." : "You can choose more than one person." })}
     ${group(dayPick(r.days), { title: "Days" })}
     ${group(r.steps.map((x, i) => `<div class="f stp"><button type="button" class="pk" data-a="pic" data-v="${i}" aria-label="Choose Picture">${esc(x.pic)}</button><input name="s_${i}" data-c="step" maxlength="40" value="${esc(x.text)}" placeholder="Step" aria-label="Step ${i + 1}" autocomplete="off" enterkeyhint="next">${i ? `<button type="button" class="mv" data-a="stepUp" data-v="${i}" aria-label="Move Up">${ico("up")}</button>` : ""}<button type="button" class="mv" data-a="stepDel" data-v="${i}" aria-label="Delete Step">${ico("x")}</button></div>${D.pic === i ? `<div class="pad pics">${PICS.map(e => `<button type="button" data-a="setPic" data-v="${e}" aria-label="${e}">${e}</button>`).join("")}</div>` : ""}`).join("") + actRow("stepAdd", "Add Step"), { title: "Steps", foot: "A picture is chosen for each step. Tap it to change it." })}
     ${!r.steps.length ? group(actRow("useSteps", "Use Morning Steps", "", "morning") + actRow("useSteps", "Use Bedtime Steps", "", "evening")) : ""}
@@ -1680,7 +1699,7 @@ function searchHTML(q) {
   const ev = allEvents().filter(e => hit(e.title, e.location, e.notes)).map(e => ({ e, s: nextStart(e, t) || e.date })).sort((a, b) => (a.s < t) - (b.s < t) || (a.s < t ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s))).slice(0, 25);
   const ml = S.meals.filter(m => hit(m.title, ...(m.items || []))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15), it = S.items.filter(i => hit(i.text)).slice(0, 15), ch = S.chores.filter(c => hit(c.title)).slice(0, 15), nt = notes().filter(n => hit(n.title, n.text)).slice(0, 10), rt = S.routines.filter(r => hit(r.title, ...r.steps.map(x => x.text))).slice(0, 10);
   const g = (title, rows) => rows.length ? group(rows.join(""), { title }) : "";
-  return g("Events", ev.map(({ e, s }) => row("event", e.id, e.title, fmt(s, yr) + (e.allDay ? "" : ", " + t12(e.start)), s))) + g("Meals", ml.map(m => row("meal", m.id, m.title, `${slotName(m.slot)}, ${fmt(m.date, yr)}`))) + g("Lists", it.map(i => row("item", i.id, i.text, esc(find("lists", i.listId)?.name || "List") + (i.done ? ", Completed" : "")))) + g("Chores", ch.map(c => row("chore", c.id, c.title, esc(S.family.people[c.pid]?.name || "Anyone")))) + g("Notes", nt.map(n => row("note", n.id, n.title || n.text.split("\n")[0], "Note"))) + g("Routines", rt.map(r => row("routine", r.id, r.title, esc(S.family.people[r.pid]?.name || "Anyone")))) || group(empty("No Results"));
+  return g("Events", ev.map(({ e, s }) => row("event", e.id, e.title, fmt(s, yr) + (e.allDay ? "" : ", " + t12(e.start)), s))) + g("Meals", ml.map(m => row("meal", m.id, m.title, `${slotName(m.slot)}, ${fmt(m.date, yr)}`))) + g("Lists", it.map(i => row("item", i.id, i.text, esc(find("lists", i.listId)?.name || "List") + (i.done ? ", Completed" : "")))) + g("Chores", ch.map(c => row("chore", c.id, c.title, esc(S.family.people[c.pid]?.name || "Anyone")))) + g("Notes", nt.map(n => row("note", n.id, n.title || n.text.split("\n")[0], "Note"))) + g("Routines", rt.map(r => row("routine", r.id, r.title, esc(routineNames(r))))) || group(empty("No Results"));
 }
 /* Copy typed values into the draft before redrawing */
 function sync() {
@@ -1804,12 +1823,13 @@ const ACT = {
   found(v, id) { const [type, s] = v.split("|"); closeD(); if (type === "event") { V.tab = "calendar"; V.view = "day"; V.date = s; render(); ACT.event(s, id); } else if (type === "item") { ACT.tab("lists"); } else ACT[type]("", id); },
   place() { openD({ kind: "place" }); },
   async setPlace(_, i) { const x = i === "off" ? null : D.found[+i]; await store.fam({ place: x }); wxTry = 0; closeD(); render(); toast(x ? "Location saved" : "Weather turned off"); },
-  routine(_, id) { openD({ kind: "routine", id, day: today(), live: true }); },
-  step1(_, id) { const r = find("routines", D.id); if (r) { tickStep(r, D.day, id); drawD(); } },
-  newRoutine() { openD({ kind: "editroutine", rt: { title: "", part: "morning", pid: (persons().find(p => p.kid) || persons()[0]).id, days: [1, 2, 3, 4, 5], stars: 0, steps: [] } }); },
-  editRoutine(_, id) { const r = find("routines", id); if (r) openD({ kind: "editroutine", id, orig: structuredClone(r), rt: { title: r.title, part: r.part, pid: r.pid, days: [...r.days], stars: r.stars || 0, steps: r.steps.map(x => ({ ...x, own: true })) } }); },
+  rtFor(v) { D.pid = v; drawD(); },
+  routine(pid, id) { openD({ kind: "routine", id, pid, day: today(), live: true }); },
+  step1(_, id) { const r = find("routines", D.id); if (r) { tickStep(r, D.day, id, D.pid); drawD(); } },
+  newRoutine() { openD({ kind: "editroutine", rt: { title: "", part: "morning", pids: [(persons().find(p => p.kid) || persons()[0]).id], days: [1, 2, 3, 4, 5], stars: 0, steps: [] } }); },
+  editRoutine(_, id) { const r = find("routines", id); if (r) openD({ kind: "editroutine", id, orig: structuredClone(r), rt: { title: r.title, part: r.part, pids: routinePids(r).filter(x => S.family.people[x]), days: [...r.days], stars: r.stars || 0, steps: r.steps.map(x => ({ ...x, own: true })) } }); },
   routineDel() { const { id, orig } = D; store.del("routines", id); closeD(); toast("Deleted", () => store.put("routines", id, bare(orig))); },
-  rwho(v) { sync(); D.rt.pid = v; drawD(); },
+  rwho(v) { sync(); const w = D.rt.pids; D.rt.pids = w.includes(v) ? w.filter(x => x !== v) : [...w, v]; drawD(); },
   stepAdd() { sync(); if (D.rt.steps.length >= 20) return dErr("A routine can have up to 20 steps."); D.pic = null; D.rt.steps.push({ id: newId(6), text: "", pic: "⭐" }); drawD(); dlg.querySelector(`[name=s_${D.rt.steps.length - 1}]`).focus(); },
   stepDel(v) { sync(); D.pic = null; D.rt.steps.splice(+v, 1); drawD(); }, stepUp(v) { sync(); D.pic = null; const a = D.rt.steps, i = +v; [a[i - 1], a[i]] = [a[i], a[i - 1]]; drawD(); },
   pic(v) { sync(); D.pic = D.pic === +v ? null : +v; drawD(); }, setPic(v) { sync(); const x = D.rt.steps[D.pic]; x.pic = v; x.own = true; D.pic = null; drawD(); },
@@ -1905,8 +1925,8 @@ const ACT = {
   async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
   async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
   personDel() {
-    const id = D.id, { name, uid } = S.family.people[id], mine = S.routines.filter(r => r.pid === id).map(r => r.id);
-    confirmD("Remove Member", `${esc(name)} will be removed from your family${uid ? " and won't be able to open it on any device" : ""}.${mine.length ? " Their routines will be deleted." : ""} Their events and chores will stay, but won't be assigned to anyone.`, "Remove Member", async () => {
+    const id = D.id, { name, uid } = S.family.people[id], mine = leaveRoutines(id);
+    confirmD("Remove Member", `${esc(name)} will be removed from your family${uid ? " and won't be able to open it on any device" : ""}.${mine.some(([, v]) => !v) ? ` Routines assigned only to them will be deleted.` : ""} Their events and chores will stay, but won't be assigned to anyone.`, "Remove Member", async () => {
       await store.dropMember(id, uid || null, mine);
       if (uid && S.pushKey) pushApi("/forget", { uid }).catch(console.error); // stop their alerts and widgets
       toast("Member removed");
@@ -1977,9 +1997,9 @@ document.addEventListener("submit", async e => {
     if (k === "list") { const n = D.name.trim(); if (!n) return; D.id ? store.patch("lists", D.id, { name: n }) : store.put("lists", newId(), { name: n, order: Date.now() }); closeD(); }
     if (k === "routine") {
       const x = D.rt, steps = x.steps.filter(y => y.text.trim()).map(y => ({ id: y.id, text: y.text.trim(), pic: y.pic }));
-      if (!x.title.trim()) throw new Error("Enter a title for this routine."); if (!x.days.length) throw new Error("Select at least one day."); if (!steps.length) throw new Error("Add at least one step.");
-      const v = { title: x.title.trim(), part: x.part, pid: x.pid, days: [...x.days].sort(), stars: Number(x.stars) || 0, steps };
-      D.id ? store.patch("routines", D.id, v) : store.put("routines", newId(), { ...v, done: {} }); closeD(); toast("Saved");
+      if (!x.title.trim()) throw new Error("Enter a title for this routine."); if (!x.days.length) throw new Error("Select at least one day."); if (!steps.length) throw new Error("Add at least one step."); if (!x.pids.length) throw new Error("Choose who this routine is for.");
+      const v = { title: x.title.trim(), part: x.part, ...(D.id ? assignRoutine(find("routines", D.id) || D.orig, x.pids) : { pids: x.pids, pid: x.pids[0] }), days: [...x.days].sort(), stars: Number(x.stars) || 0, steps };
+      D.id ? store.patch("routines", D.id, v) : store.put("routines", newId(), { done: {}, ...v }); closeD(); toast("Saved");
     }
     if (k === "place") {
       const q = D.q.trim(), me = D; if (q.length < 2) throw new Error("Enter a city or ZIP code."); let d;
