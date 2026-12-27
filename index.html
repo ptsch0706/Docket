@@ -106,7 +106,7 @@ nav svg{width:25px;height:25px}
 .ev b{display:block;font-weight:600;overflow-wrap:anywhere}
 .ev .sub{font-size:15px;display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap}
 .ev.past{background:color-mix(in srgb,var(--c,var(--ink)) 13%,#fff);color:var(--soft)}
-.agenda{display:grid;gap:8px}
+.agenda{display:grid;gap:8px;align-content:start}
 
 /* Today */
 .board{display:grid;gap:26px}
@@ -118,6 +118,29 @@ nav svg{width:25px;height:25px}
 .clock{font:600 26px/1 var(--round);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet .bare{padding:0}
 .next{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.next h2{margin-bottom:10px}
+
+.tools{display:grid;gap:6px;align-self:flex-start}
+.wxrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:-4px 0 16px;min-height:44px;font-size:16px;flex-wrap:wrap}.wxrow strong{font-size:22px;font-weight:600}.wxrow .soft{margin-left:auto;white-space:pre}
+.wi{width:28px;height:28px;flex:none}
+.ewx{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:14px}.ewx .wi{width:20px;height:20px}
+.twx{display:inline-flex;align-items:center;gap:5px;font-size:15px;font-weight:500;float:right}.twx .wi{width:22px;height:22px}
+.dwx{display:flex;flex-direction:column;align-items:center;font-weight:500;margin-top:2px}.dwx .wi{width:20px;height:20px}
+.hours{display:flex;overflow-x:auto;padding:12px 6px;scrollbar-width:none}.hours>div{flex:0 0 62px;display:grid;justify-items:center;gap:5px;font-size:14px}.hours b{font-size:17px;font-weight:500}
+.pop{color:#2c78b5;font-size:13px;font-weight:500;min-height:17px}
+.row.wd1{display:grid;grid-template-columns:52px 28px 38px 36px 1fr 36px;gap:8px;padding:0 16px}.row.wd1>span:last-child{text-align:right}
+.rng{height:5px;border-radius:3px;background:var(--fill);position:relative}.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#5bb4e8,#f0b91f)}
+.foot a{color:var(--tint)}
+.count{color:var(--soft);font-size:14px;gap:5px!important}.count strong{font:700 26px/1 var(--round);color:var(--ink)}.count strong.w{font-size:16px;font-weight:600;color:var(--tint)}
+.prog{height:10px;border-radius:5px;background:var(--fill);overflow:hidden;margin:4px 0 14px}.prog i{display:block;height:100%;border-radius:5px;background:var(--c,var(--tint));transition:width .3s}
+.lead-in.big{font-size:20px;font-weight:600;color:var(--ink);display:flex;gap:8px;justify-content:center;align-items:center}.lead-in.big .star{font-size:20px}.lead-in.big .star svg{width:22px;height:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.tile{background:var(--paper);border-radius:20px;padding:18px 10px 16px;display:grid;justify-items:center;align-content:center;gap:8px;min-height:148px;font-size:18px;font-weight:600;line-height:1.2;position:relative;border:3px solid transparent;overflow-wrap:anywhere;text-align:center}
+.tile .pic1{font-size:58px;line-height:1.1}.tile i{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--c,var(--tint));color:var(--t,#fff);display:grid;place-items:center;transform:scale(0);transition:transform .18s}.tile i svg{width:18px;height:18px;stroke-width:3}
+.tile[aria-checked=true]{border-color:var(--c,var(--tint));background:color-mix(in srgb,var(--c,var(--tint)) 10%,#fff)}.tile[aria-checked=true] i{transform:scale(1)}
+.stp{gap:8px!important;padding-right:8px!important}.pk{font-size:26px;width:44px;height:44px;border-radius:10px;background:var(--bg);flex:none}.mv{width:38px;height:44px;display:grid;place-items:center;color:#8a9a97;flex:none}.mv svg{width:18px;height:18px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;background:var(--bg)}.pics button{font-size:27px;height:46px}
+.f .dt select{flex:none;width:auto;min-height:36px;height:36px;background-color:var(--bg);border-radius:8px;padding:0 26px 0 10px;background-position:right 9px center;color:var(--ink);font-size:16px;text-align-last:left}.f .dt input[type=number]{width:58px}
+.head.cal h1{font-size:28px}
 
 /* Calendar */
 .month{background:var(--paper);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-radius:14px;overflow:hidden;padding-bottom:4px}
@@ -226,7 +249,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
   .dots{display:none}.chip,.more{display:block}
   .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
   .wd{grid-template-columns:minmax(0,1fr);align-content:start}.wd .bare{text-align:center}
-  .week .ev{padding:8px 10px;font-size:15px}.week .ev .sub{font-size:13px}
+  .week .ev{padding:8px 10px;font-size:15px}.week .ev .sub{font-size:13px}.week .ewx{display:none}.tile{min-height:170px}
 }
 @media(min-width:960px){
   .board{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
@@ -256,6 +279,7 @@ const I = {
   today: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
   lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', chores: '<path d="M4 12l5 5L20 6"/>', family: '<circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c0-4 2.5-6 5.5-6s5.500 2 5.500 6M15.500 14.500c3.500-.8 6 1.500 6 4.500"/>',
   meals: '<path d="M7 3v7M4.500 3v4.500a2.500 2.500 0 0 0 5 0V3M7 10v11M17 21v-7M17 14c-2 0-3-2-3-5s1.500-6 3-6z"/>', star: '<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.500 15.500L21 21"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M4 12l5 5L20 6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -267,6 +291,9 @@ const utc = s => { const [y, m, d] = s.split("-").map(Number); return new Date(D
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const diff = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
+const addMonths = (s, n) => { const [y, m, d] = s.split("-").map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0)); last.setUTCDate(Math.min(d, last.getUTCDate())); return iso(last); };
+const addUnit = (s, n, unit) => unit === "month" ? addMonths(s, n) : addDays(s, n * (unit === "week" ? 7 : 1));
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const dow = s => utc(s).getUTCDay();
 const today = () => ymd(new Date());
 const nowHM = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -307,7 +334,9 @@ function onDay(events, s) {
   const key = o => (o.ev.allDay || !o.first) ? "" : o.ev.start;
   return out.sort((a, b) => key(a).localeCompare(key(b)) || a.ev.title.localeCompare(b.ev.title));
 }
-const choreDue = (c, s) => c.freq === "once"
+/* Custom repeats count from the day a chore was last completed */
+const choreNext = c => c.last ? addUnit(c.last, c.n || 1, c.unit) : c.date;
+const choreDue = (c, s) => c.freq === "every" ? !!c.done?.[s] || choreNext(c) <= s : c.freq === "once"
   ? (Object.keys(c.done || {}).length ? !!c.done[s] : c.date <= s)
   : c.date <= s && (c.freq === "daily" || (c.days || []).includes(dow(s)));
 
@@ -327,8 +356,8 @@ const evPeople = ev => persons().filter(p => (ev.people || []).includes(p.id));
 const evTint = ev => { const w = evPeople(ev); return w.length === 1 ? tint(w[0].color) : ""; };
 
 /* ============ Storage: preview (memory) or Firebase ============ */
-const S = { mode: "loading", user: null, family: null, events: [], lists: [], items: [], chores: [], meals: [], rewards: [], wallets: [], photos: [] };
-const KINDS = ["events", "lists", "items", "chores", "meals", "rewards", "wallets", "photos"];
+const S = { mode: "loading", user: null, family: null, events: [], lists: [], items: [], chores: [], meals: [], rewards: [], wallets: [], photos: [], routines: [], backups: null };
+const KINDS = ["events", "lists", "items", "chores", "meals", "rewards", "wallets", "photos", "routines"];
 let store;
 
 function setPath(obj, path, v) {
@@ -351,13 +380,16 @@ function demoStore() {
   S.items = [["g", "Bread Flour"], ["g", "Eggs"], ["g", "Olive Oil"], ["g", "Coffee"], ["d", "Renew Car Registration"], ["d", "Book Campsite"]].map(([listId, text], i) => ({ id: newId(), listId, text, done: i === 3, at: i }));
   S.chores = [{ title: "Unload Dishwasher", pid: P, freq: "daily", days: [], stars: 2 }, { title: "Water Plants", pid: A, freq: "weekly", days: [dow(t)] }, { title: "Wipe Counters", pid: A, freq: "daily", days: [], stars: 1 }, { title: "Feed the Dog", pid: "kid", freq: "daily", days: [], stars: 1 }, { title: "Change Air Filter", pid: null, freq: "once", days: [] }].map(c => ({ id: newId(), date: t, done: {}, ...c }));
   S.meals = [{ id: t + "_dinner", date: t, slot: "dinner", title: "Sheet-Pan Chicken", link: "", items: ["Chicken Thighs", "Broccoli", "Lemons"], added: false }, { id: addDays(t, 1) + "_dinner", date: addDays(t, 1), slot: "dinner", title: "Homemade Pizza", link: "", items: ["Mozzarella", "Basil"], added: false }];
-  S.rewards = [{ id: newId(), title: "Pick the Movie", cost: 5 }, { id: newId(), title: "Sleep in on Saturday", cost: 10 }];
+  S.rewards = [{ id: newId(), title: "Pick the Movie", cost: 5 }, { id: newId(), title: "Sleep In on Saturday", cost: 10 }];
   S.wallets = [{ id: P, base: 7, log: {} }, { id: A, base: 11, log: {} }];
-  const pics = {};
+  S.events.find(x => x.title === "Weekend Away").countdown = true;
+  people[A].bday = addDays(t, 12).slice(5); S.family.place = { name: "Orlando, Florida", lat: 28.54, lon: -81.38 };
+  S.routines = [["Morning Routine", "morning", MORNING], ["Bedtime Routine", "evening", BEDTIME]].map(([title, part, steps], i) => ({ id: "r" + i, title, part, pid: "kid", days: [0, 1, 2, 3, 4, 5, 6], stars: 2, steps: steps.map((text, n) => ({ id: "s" + n, text, pic: guessPic(text) })), done: {} }));
+  const pics = {}, saves = [];
   S.mode = "app";
   const again = () => render();
   return {
-    demo: true,
+    demo: true, async autoBackup() {},
     put(k, id, d) { S[k] = [...S[k].filter(x => x.id !== id), { ...structuredClone(d), id }]; again(); },
     patch(k, id, d) { const o = S[k].find(x => x.id === id); if (o) for (const f in d) setPath(o, f, d[f]); again(); },
     del(k, ids) { S[k] = S[k].filter(x => ![].concat(ids).includes(x.id)); again(); },
@@ -366,7 +398,8 @@ function demoStore() {
     async addPhoto(id, meta, data) { pics[id] = data; S.photos = [...S.photos, { ...meta, id }]; again(); },
     async photo(id) { return pics[id]; }, async delPhoto(id) { this.del("photos", id); }, async fold() {},
     async people(fn) { const n = structuredClone(S.family.people); fn(n); S.family.people = n; again(); },
-    async rename(name) { S.family.name = name; again(); },
+    async rename(name) { S.family.name = name; again(); }, async fam(d) { Object.assign(S.family, d); again(); },
+    async snapshot() { return packBackup(S); }, async saveBackup(b) { saves.unshift({ date: b.date, at: b.at, data: JSON.stringify(b) }); S.family.backupAt = b.at; again(); }, async backups() { return saves; },
     async invite() { throw new Error("Invitations are available after you sign in."); },
   };
 }
@@ -459,7 +492,30 @@ async function firebaseStore(cfg) {
       const people = structuredClone((await tx.get(famRef())).data().people);
       fn(people); tx.update(famRef(), { people });
     }),
-    rename: name => F.updateDoc(famRef(), { name }),
+    rename: name => F.updateDoc(famRef(), { name }), fam: d => F.updateDoc(famRef(), d),
+    async snapshot() {
+      const all = { family: { ...(await F.getDocFromServer(famRef())).data() } };
+      for (const k of BACKED) all[k] = (await F.getDocsFromServer(F.collection(db, "families", fid, k))).docs.map(d => ({ ...d.data(), id: d.id }));
+      return packBackup(all);
+    },
+    async saveBackup(b) {
+      const text = JSON.stringify(b), size = 700000, n = Math.ceil(text.length / size), w = F.writeBatch(db), old = await this.backups();
+      for (let i = 0; i < n; i++) w.set(ref("families", fid, "backups", `${b.date}_${i}`), { date: b.date, at: b.at, i, n, data: text.slice(i * size, (i + 1) * size) });
+      const same = old.find(x => x.date === b.date); for (let i = n; i < (same?.n || 0); i++) w.delete(ref("families", fid, "backups", `${b.date}_${i}`));
+      old.filter(x => x.date !== b.date).slice(3).forEach(x => { for (let i = 0; i < x.n; i++) w.delete(ref("families", fid, "backups", `${x.date}_${i}`)); });
+      w.update(famRef(), { backupAt: b.at }); await w.commit();
+    },
+    async backups() {
+      const by = {}; (await F.getDocsFromServer(F.collection(db, "families", fid, "backups"))).docs.forEach(d => { const x = d.data(); (by[x.date] ??= { date: x.date, at: x.at, n: x.n, p: [] }).p[x.i] = x.data; });
+      return Object.values(by).filter(x => x.p.filter(Boolean).length >= x.n).map(({ p, n, ...x }) => ({ ...x, n, data: p.slice(0, n).join("") })).sort((a, b) => b.date.localeCompare(a.date));
+    },
+    /* Once a week, whichever device notices first makes the backup */
+    async autoBackup() {
+      const due = f => Date.now() - (f.backupAt || 0) > 7 * 864e5; if (!due(S.family)) return;
+      const was = await F.runTransaction(db, async tx => { const f = (await tx.get(famRef())).data(); if (!due(f)) return null; tx.update(famRef(), { backupAt: Date.now() }); return { at: f.backupAt || 0 }; });
+      if (!was) return;
+      try { await this.saveBackup(await this.snapshot()); } catch (e) { await F.updateDoc(famRef(), { backupAt: was.at }).catch(() => {}); throw e; }
+    },
     put(k, id, d) { const { id: _, ...rest } = d; F.setDoc(ref("families", fid, k, id), rest).catch(fail); },
     patch(k, id, d) { F.updateDoc(ref("families", fid, k, id), conv(d)).catch(fail); },
     del(k, ids) { const b = F.writeBatch(db); [].concat(ids).slice(0, 450).forEach(i => b.delete(ref("families", fid, k, i))); b.commit().catch(fail); },
@@ -480,6 +536,7 @@ function foldWallet(w) {
 }
 function tickChore(c, day, pid) {
   const was = c.done?.[day], p = { ["done." + day]: was ? DEL : (c.stars && pid ? pid : true) }, old = addDays(today(), -60), key = `${c.id}_${day}`;
+  if (c.freq === "every") { p.last = was ? c.prev || null : day; p.prev = was ? null : c.last || null; }
   if (c.freq !== "once") for (const k in c.done) if (k < old) p["done." + k] = DEL;
   store.patch("chores", c.id, p);
   if (was) { if (typeof was === "string") store.merge("wallets", was, { log: { [key]: DEL } }); }
@@ -488,6 +545,91 @@ function tickChore(c, day, pid) {
     if (Object.keys(wallet(pid)?.log || {}).length > 400) store.fold(pid).catch(console.error);
   }
 }
+
+/* ============ Routines: picture checklists ============ */
+const MORNING = ["Use the Bathroom", "Get Dressed", "Eat Breakfast", "Brush Teeth", "Pack Backpack", "Put On Shoes"], BEDTIME = ["Take a Bath", "Put On Pajamas", "Brush Teeth", "Read a Book", "Go to Bed"];
+const PARTS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
+const PICS = ["🚽", "🚿", "🛁", "🧼", "🪥", "💇", "👕", "🧦", "👟", "🧥", "🥣", "🍎", "💧", "🍽️", "🎒", "📖", "✏️", "🎹", "⚽", "🐶", "🐱", "🌱", "🧸", "🧹", "🗑️", "🧺", "📱", "🚌", "🛏️", "🌙", "⭐", "❤️"];
+const GUESS = [[/teeth|tooth|floss/, "🪥"], [/bathroom|potty|toilet/, "🚽"], [/shower/, "🚿"], [/bath/, "🛁"], [/wash|hands|face/, "🧼"], [/hair/, "💇"], [/pajama|pjs/, "🌙"], [/dress|clothes|shirt|uniform/, "👕"], [/sock/, "🧦"], [/shoe/, "👟"], [/coat|jacket/, "🧥"], [/breakfast|cereal/, "🥣"], [/snack|fruit/, "🍎"], [/water|drink/, "💧"], [/dinner|lunch|table|dish/, "🍽️"], [/backpack|bag|folder/, "🎒"], [/read|book/, "📖"], [/homework|write|study/, "✏️"], [/piano|music|practice/, "🎹"], [/soccer|ball|sport/, "⚽"], [/dog/, "🐶"], [/cat/, "🐱"], [/plant/, "🌱"], [/toy|clean up/, "🧸"], [/sweep|clean/, "🧹"], [/trash/, "🗑️"], [/laundry|hamper/, "🧺"], [/tablet|ipad|phone|screen/, "📱"], [/bus/, "🚌"], [/bed|sleep/, "🛏️"]];
+const guessPic = t => (GUESS.find(([re]) => re.test(t.toLowerCase())) || [0, "⭐"])[1];
+const partNow = () => { const h = new Date().getHours(); return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"; };
+const routinesOn = s => S.routines.filter(r => (r.days || []).includes(dow(s))).sort((a, b) => PARTS.findIndex(x => x[0] === a.part) - PARTS.findIndex(x => x[0] === b.part) || a.title.localeCompare(b.title));
+const stepDone = (r, s, id) => !!r.done?.[s]?.[id];
+const routineCount = (r, s) => (r.steps || []).filter(x => stepDone(r, s, x.id)).length;
+function tickStep(r, s, id) {
+  const on = !stepDone(r, s, id), all = r.steps.every(x => x.id === id ? on : stepDone(r, s, x.id)), p = { [`done.${s}.${id}`]: on ? true : DEL }, old = addDays(today(), -14);
+  for (const k in r.done) if (k < old) p["done." + k] = DEL;
+  const had = r.steps.every(x => stepDone(r, s, x.id)); store.patch("routines", r.id, p);
+  if (r.stars && S.family.people[r.pid] && all !== had) store.merge("wallets", r.pid, { log: { [`${r.id}_${s}`]: all ? { n: r.stars, t: r.title, at: Date.now() } : DEL } });
+}
+
+/* ============ Birthdays and countdowns ============ */
+const birthdays = () => persons().filter(p => /^\d\d-\d\d$/.test(p.bday || "")).map(p => ({ id: "bday_" + p.id, title: `${p.name}'s Birthday`, date: "2000-" + p.bday, endDate: "2000-" + p.bday, allDay: true, start: "", end: "", people: [p.id], repeat: { freq: "yearly", every: 1, days: [], until: null }, except: [], location: "", notes: "", bday: true }));
+const allEvents = () => S.events.concat(birthdays());
+function nextStart(ev, from) {
+  if (!ev.repeat) return ev.date >= from ? ev.date : null;
+  let s = ev.date > from ? ev.date : from; for (let i = 0; i < 400; i++, s = addDays(s, 1)) if (startsOn(ev, s)) return s; return null;
+}
+function countdowns() {
+  const t = today();
+  return allEvents().filter(e => e.countdown || e.bday).map(e => ({ e, s: nextStart(e, t) })).filter(x => x.s && (!x.e.bday || diff(t, x.s) <= 30)).sort((a, b) => a.s.localeCompare(b.s)).slice(0, 4);
+}
+function countRow({ e, s }) {
+  const n = diff(today(), s);
+  return `<button class="row" style="width:100%" data-a="event" data-id="${e.id}" data-v="${s}"><span class="txt"><b>${esc(e.title)}${e.bday ? " 🎂" : ""}</b><span class="sub">${fmt(s, { weekday: "short", month: "short", day: "numeric" })}</span></span><span class="end count" style="${evTint(e)}">${n > 1 ? `<strong>${n}</strong>days` : `<strong class="w">${n ? "Tomorrow" : "Today"}</strong>`}</span></button>`;
+}
+
+/* ============ Weather (Open-Meteo, fetched by each device) ============ */
+const WX = { sun: '<circle cx="12" cy="12" r="4.2" fill="#f0b91f" stroke="#f0b91f"/><path stroke="#f0b91f" d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>', moon: '<path fill="#8f9fd6" stroke="#8f9fd6" d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>' };
+const CLOUD = '<path fill="#a9bac0" stroke="#a9bac0" d="M7 17.500a3.700 3.700 0 0 1-.3-7.400 5 5 0 0 1 9.600-1 4.200 4.200 0 0 1 .7 8.400z"/>', cloudUp = `<g transform="translate(0 -3)">${CLOUD}</g>`;
+WX.cloud = CLOUD; WX.part = '<circle cx="16.500" cy="7.500" r="3.600" fill="#f0b91f" stroke="#f0b91f"/>' + CLOUD; WX.partn = '<path fill="#8f9fd6" stroke="#8f9fd6" d="M20.500 9a5 5 0 0 1-6-6 5 5 0 1 0 6 6z"/>' + CLOUD;
+WX.rain = cloudUp + '<path stroke="#3f8fd0" d="M8 17.500l-1 3M12.500 17.500l-1 3M17 17.500l-1 3"/>'; WX.snow = cloudUp + '<path stroke="#7fb6dd" d="M8 18.500h.01M12 20.500h.01M16 18.500h.01" stroke-width="3"/>'; WX.storm = cloudUp + '<path stroke="#f0b91f" fill="none" d="M13 15.500l-2.500 3.500h3.500l-2.500 3.500"/>'; WX.fog = cloudUp + '<path stroke="#a9bac0" d="M6 18h12M8 21h8"/>';
+const wxKind = (c, day = 1) => c <= 1 ? [day ? "sun" : "moon", c ? "Mostly Clear" : "Clear"] : c === 2 ? [day ? "part" : "partn", "Partly Cloudy"] : c === 3 ? ["cloud", "Cloudy"] : c <= 48 ? ["fog", "Fog"] : c <= 57 ? ["rain", "Drizzle"] : c <= 67 ? ["rain", "Rain"] : c <= 77 ? ["snow", "Snow"] : c <= 82 ? ["rain", "Showers"] : c <= 86 ? ["snow", "Snow Showers"] : ["storm", "Thunderstorms"];
+const wxIco = (c, day) => `<svg class="wi" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${wxKind(c, day)[1]}">${WX[wxKind(c, day)[0]]}</svg>`;
+const deg = n => Math.round(n) + "°";
+let wx = null, wxBusy = false, wxTry = 0;
+async function loadWx() {
+  const p = S.family?.place; if (!p) { wx = null; return; }
+  const key = p.lat + "," + p.lon;
+  if (wx?.key !== key) { wx = null; try { const c = JSON.parse(local.get("fc-wx")); if (c?.key === key && c.d?.hourly && c.d?.daily) wx = c; } catch {} }
+  if (wxBusy || (wx && Date.now() - wx.at < 30 * 60000) || Date.now() - wxTry < (wx?.key === key || wxTry ? 5 * 60000 : 0)) return;
+  wxBusy = true; wxTry = Date.now();
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=7`);
+    const d = await r.json(); if (!r.ok || !d.current || !d.hourly || !d.daily) throw new Error(d.reason || "No forecast");
+    wx = { key, at: Date.now(), d }; local.set("fc-wx", JSON.stringify(wx)); if (S.mode === "app") render();
+  } catch (e) { console.warn("Weather", e.message); } finally { wxBusy = false; }
+}
+const wxFresh = () => wx && Date.now() - wx.at < 12 * 3600000;
+const wxDay = s => { const i = wxFresh() ? wx.d.daily.time.indexOf(s) : -1; return i < 0 ? null : { code: wx.d.daily.weather_code[i], hi: wx.d.daily.temperature_2m_max[i], lo: wx.d.daily.temperature_2m_min[i], rain: wx.d.daily.precipitation_probability_max[i] }; };
+const wxHour = (s, hm) => { const i = wxFresh() ? wx.d.hourly.time.indexOf(`${s}T${hm.slice(0, 2)}:00`) : -1; return i < 0 ? null : { code: wx.d.hourly.weather_code[i], t: wx.d.hourly.temperature_2m[i], rain: wx.d.hourly.precipitation_probability[i], day: wx.d.hourly.is_day[i] }; };
+function wxRow() {
+  const d = wxDay(today()); if (!d) return "";
+  const now = Date.now() - wx.at < 2 * 3600000 ? { code: wx.d.current.weather_code, t: wx.d.current.temperature_2m, day: wx.d.current.is_day } : wxHour(today(), nowHM()); if (!now) return "";
+  return `<button class="wxrow" data-a="weather" aria-label="Forecast">${wxIco(now.code, now.day)}<strong>${deg(now.t)}</strong><span>${wxKind(now.code, now.day)[1]}</span><span class="soft">H ${deg(d.hi)}  L ${deg(d.lo)}</span></button>`;
+}
+
+/* ============ Backups ============ */
+const BACKED = KINDS.filter(k => k !== "photos");
+function packBackup(src) { const f = src.family, out = { app: "docket", v: 1, date: today(), at: Date.now(), family: { name: f.name, people: f.people, tz: f.tz || "", place: f.place || null } }; for (const k of BACKED) out[k] = src[k]; return out; }
+function readBackup(text) {
+  let b; try { b = JSON.parse(text); } catch { throw new Error("This file isn't a Docket backup."); }
+  if (b?.app !== "docket" || !b.family?.people || !BACKED.every(k => b[k] === undefined || Array.isArray(b[k]))) throw new Error("This file isn't a Docket backup.");
+  const ok = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
+  for (const k of BACKED) b[k] = (b[k] || []).filter(x => x && ok(x.id));
+  b.family.people = Object.fromEntries(Object.entries(b.family.people).filter(([id, p]) => ok(id) && p && typeof p.name === "string" && p.name));
+  for (const c of [...b.chores, ...b.routines]) c.stars = Number(c.stars) || 0; for (const x of b.rewards) x.cost = Math.max(1, Number(x.cost) || 1);
+  return b;
+}
+/* Adds back what's missing. Never changes or removes what's there now. */
+async function restoreBackup(b) {
+  let n = 0; const lost = Object.entries(b.family.people).filter(([id]) => !S.family.people[id]);
+  if (lost.length) await store.people(p => { for (const [id, x] of lost) if (!p[id] && Object.keys(p).length < Object.keys(COLORS).length) { p[id] = { ...x, uid: null, color: COLORS[x.color] && !usedColors(p).has(x.color) ? x.color : randomColor(p) }; n++; } });
+  for (const k of BACKED) { const have = new Set(S[k].map(x => x.id)), add = b[k].filter(x => !have.has(x.id)); if (add.length) { await store.putMany(k, add); if (k !== "wallets") n += add.length; } }
+  return n;
+}
+let backTry = 0;
+function weekly() { if (store?.demo || !S.live || S.mode !== "app" || Date.now() - backTry < 3600000) return; backTry = Date.now(); store.autoBackup().catch(console.error); }
 
 /* ============ Meals ============ */
 const SLOTS = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["dinner", "Dinner"]], slotName = s => SLOTS.find(x => x[0] === s)?.[1] || "Meal";
@@ -613,7 +755,7 @@ async function pushOff() {
 /* iOS sometimes replaces a phone's notification address, so check in when the app opens */
 let pushChecked = false;
 async function pushCheck() {
-  findPush();
+  findPush(); weekly();
   if (pushChecked || store?.demo || S.mode !== "app" || !S.pushKey || !pushIsOn()) return; pushChecked = true;
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
   if (sub) await register(sub); else { local.set("fc-dev", null); render(); }
@@ -646,13 +788,13 @@ async function startShow() {
 }
 function caption() {
   const c = $("#show .cap"); if (!c) return;
-  const t = today(), up = onDay(S.events, t).find(o => o.first && !o.ev.allDay && o.ev.start > nowHM());
+  const t = today(), up = onDay(allEvents(), t).find(o => o.first && !o.ev.allDay && o.ev.start > nowHM());
   c.innerHTML = `<strong>${t12(nowHM())}</strong>${up ? `Next: ${esc(up.ev.title)} at ${t12(up.ev.start)}` : fmt(t, { weekday: "long", month: "long", day: "numeric" })}`;
 }
 function stopShow() { if (!showing) return; clearTimeout(showing.t); showing = null; const el = $("#show"); el.hidden = true; el.innerHTML = ""; }
 
 /* ============ Screens ============ */
-const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today(), open: false };
+const V = { tab: "today", view: "month", date: today(), list: null, hide: new Set(), auth: null, week: today(), open: false, sub: "chores", span: 60 };
 const shared = () => local.get("fc-shared") === "1", locked = () => shared() && !V.open;
 const wall = () => shared() || local.get("fc-wall") === "1";
 /* The PIN only stops casual taps. It is stored scrambled, on this device only. */
@@ -671,9 +813,10 @@ function render() {
   const fields = [...$("#app").querySelectorAll("input[id]")].map(i => [i.id, i.value]);
   const html = S.mode === "app" ? shell() : gate(); drawing = true; try { $("#app").innerHTML = html; } finally { drawing = false; }
   for (const [id, v] of fields) { const n = document.getElementById(id); if (n) n.value = v; }
+  if (S.mode === "app") { loadWx(); if (D?.live) drawD(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const VERSION = "2.2";
+const VERSION = "3.0";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -693,20 +836,22 @@ const evBlock = (o, s) => {
   const e = o.ev, w = evPeople(e);
   const time = e.allDay ? "All Day" : !o.first ? (o.last ? "Until " + t12(e.end) : "All Day") : e.end ? span(e.start, e.end) : t12(e.start);
   const past = s < today() || (s === today() && !e.allDay && o.last && (e.end || e.start) <= nowHM());
-  return `<button class="ev ${past ? "past" : ""}" style="${evTint(e)}" data-a="event" data-id="${e.id}" data-v="${o.start}"><b>${esc(e.title)}</b><span class="sub">${time}${e.location ? `<span>${esc(e.location)}</span>` : ""}${w.length > 1 ? `<span class="discs">${w.map(p => disc(p, "s")).join("")}</span>` : ""}</span></button>`;
+  const w1 = !past && !e.allDay && o.first && s >= today() ? wxHour(s, e.start) : null;
+  return `<button class="ev ${past ? "past" : ""}" style="${evTint(e)}" data-a="event" data-id="${e.id}" data-v="${o.start}"><b>${esc(e.title)}${e.bday ? " 🎂" : ""}</b><span class="sub">${time}${e.location ? `<span>${esc(e.location)}</span>` : ""}${w.length > 1 ? `<span class="discs">${w.map(p => disc(p, "s")).join("")}</span>` : ""}${w1 ? `<span class="ewx">${wxIco(w1.code, w1.day)}${deg(w1.t)}</span>` : ""}</span></button>`;
 };
 const agenda = (list, s) => list.length ? `<div class="agenda">${list.map(o => evBlock(o, s)).join("")}</div>` : '<p class="bare">No Events</p>';
 const tick = (on, a, id, label, style = "", v = "") => `<button class="tick" role="checkbox" aria-checked="${on}" aria-label="${esc(label)}" data-a="${a}" data-id="${id}" data-v="${v}" style="${style}"><i>${ico("check")}</i></button>`;
 
 function vToday() {
-  const t = today(), ev = onDay(S.events, t), tm = addDays(t, 1), nx = onDay(S.events, tm);
+  const t = today(), all = allEvents(), ev = onDay(all, t), tm = addDays(t, 1), nx = onDay(all, tm), tw = wxDay(tm), cd = countdowns(), rt = routinesOn(t).filter(r => r.part === partNow() && r.steps.length);
   const due = S.chores.filter(c => choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
   const list = lists()[0], meals = mealsOn(t);
   return `<div class="board"><section class="sheet">
-    <div class="dayhead"><div class="num">${utc(t).getUTCDate()}</div><div><h1>${fmt(t, { weekday: "long" })}</h1><span class="soft">${fmt(t, { month: "long", year: "numeric" })}</span>${wall() ? `<div class="clock" id="clock">${t12(nowHM())}</div>` : ""}</div>${plusBtn("newEvent", "Add Event", t)}</div>
+    <div class="dayhead"><div class="num">${utc(t).getUTCDate()}</div><div><h1>${fmt(t, { weekday: "long" })}</h1><span class="soft">${fmt(t, { month: "long", year: "numeric" })}</span>${wall() ? `<div class="clock" id="clock">${t12(nowHM())}</div>` : ""}</div><div class="tools">${plusBtn("newEvent", "Add Event", t)}<button class="round" data-a="search" aria-label="Search">${ico("search")}</button></div></div>
+    ${wxRow()}
     ${agenda(ev, t)}
-    <div class="next"><h2>Tomorrow</h2>${agenda(nx, tm)}</div></section>
-  <div class="side">${group(meals.map(mealRow).join("") + (meals.some(m => m.slot === "dinner") ? "" : planRow(t)) + lunchNow(), { title: "Meals" })}
+    <div class="next"><h2>Tomorrow${tw ? `<span class="twx">${wxIco(tw.code)}${deg(tw.hi)}<span class="soft">${deg(tw.lo)}</span></span>` : ""}</h2>${agenda(nx, tm)}</div></section>
+  <div class="side">${rt.length ? group(rt.map(r => routineRow(r, t)).join(""), { title: "Routines" }) : ""}${cd.length ? group(cd.map(countRow).join(""), { title: "Countdowns" }) : ""}${group(meals.map(mealRow).join("") + (meals.some(m => m.slot === "dinner") ? "" : planRow(t)) + lunchNow(), { title: "Meals" })}
   ${group(due.length ? due.map(c => choreRow(c, t)).join("") : empty("No Chores Today"), { title: "Chores" })}
   ${list ? listGroup(list, 8) : ""}</div></div>`;
 }
@@ -731,23 +876,42 @@ function vMeals() {
 }
 
 /* Chores and rewards */
-const stars = n => `<span class="star" aria-label="${n} star${n === 1 ? "" : "s"}">${starIco}${n}</span>`;
+const stars = v => { const n = Number(v) || 0; return `<span class="star" aria-label="${n} star${n === 1 ? "" : "s"}">${starIco}${n}</span>`; };
 function choreRow(c, s, { sched = "", face = true } = {}) {
   const p = S.family.people[c.pid], on = !!c.done?.[s];
   const end = (c.stars ? stars(c.stars) : "") + (p && face ? disc(p) : "");
   return `<div class="row ${sched ? "" : "lead"} ${on ? "done" : ""}">${sched ? "" : tick(on, "choreTick", c.id, "Completed: " + c.title, p ? tint(p.color) : "", s)}<button class="txt" data-a="chore" data-id="${c.id}"><b>${esc(c.title)}</b>${sched ? `<span class="sub">${sched}</span>` : ""}</button>${end ? `<span class="end">${end}</span>` : ""}</div>`;
 }
+const unitText = (n, u) => n === 1 ? `Every ${u[0].toUpperCase() + u.slice(1)}` : `Every ${n} ${u[0].toUpperCase() + u.slice(1)}s`;
+function routineRow(r, s) {
+  const p = S.family.people[r.pid], n = routineCount(r, s), all = n === r.steps.length;
+  return `<button class="row" style="width:100%" data-a="routine" data-id="${r.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${p ? disc(p, "l") : ""}<span><b>${esc(r.title)}</b><span class="sub">${esc(p?.name || "Anyone")}, ${all ? "Completed" : `${n} of ${r.steps.length}`}</span></span></span><span class="end">${r.stars ? stars(r.stars) : ""}${chev}</span></button>`;
+}
 function vChores() {
+  const seg = `<div class="head"><div class="seg" style="max-width:420px">${[["chores", "Chores"], ["routines", "Routines"], ["rewards", "Rewards"]].map(([v, l]) => `<button data-a="sub" data-v="${v}" aria-pressed="${V.sub === v}">${l}</button>`).join("")}</div></div>`;
+  const [title, act, label] = { chores: ["Chores", "newChore", "Add Chore"], routines: ["Routines", "newRoutine", "Add Routine"], rewards: ["Rewards", "newReward", "Add Reward"] }[V.sub];
+  return `<div class="head"><h1>${title}</h1>${plusBtn(act, label)}</div>${seg}${{ chores: choresTab, routines: routinesTab, rewards: rewardsTab }[V.sub]()}`;
+}
+function choresTab() {
   const t = today(), groups = [...persons().map(p => [p.id, p.name, p]), [null, "Anyone", null]];
-  const choreText = c => c.freq === "daily" ? "Starts " + nice(c.date) : c.freq === "weekly" ? c.days.map(d => DAYS[d].slice(0, 3)).join(", ") : Object.keys(c.done || {}).length ? "Completed" : "Due " + nice(c.date);
+  const choreText = c => c.freq === "every" ? `${unitText(c.n || 1, c.unit || "month")}, Due ${fmt(choreNext(c), { month: "short", day: "numeric", year: "numeric" })}` : c.freq === "daily" ? "Starts " + nice(c.date) : c.freq === "weekly" ? c.days.map(d => DAYS[d].slice(0, 3)).join(", ") : Object.keys(c.done || {}).length ? "Completed" : "Due " + nice(c.date);
   const rest = S.chores.filter(c => !choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
-  const starry = S.rewards.length || S.chores.some(c => c.stars), rw = [...S.rewards].sort((a, b) => a.cost - b.cost);
-  return `<div class="head"><h1>Chores</h1>${plusBtn("newChore", "Add Chore")}</div><div class="cols">${groups.map(([id, name, p]) => {
+  const starry = S.rewards.length || S.chores.some(c => c.stars) || S.routines.some(r => r.stars);
+  return `<div class="cols">${groups.map(([id, name, p]) => {
     const c = S.chores.filter(c => (S.family.people[c.pid] ? c.pid : null) === id && choreDue(c, t)).sort((a, b) => a.title.localeCompare(b.title));
     if (!c.length && !p) return "";
     return `<section><div class="gh">${p ? disc(p) : ""}<h2>${esc(name)}</h2>${p && starry ? stars(balance(id)) : ""}</div><div class="rows">${c.length ? c.map(x => choreRow(x, t, { face: false })).join("") : empty("No Chores Today")}</div>${c.length ? `<p class="foot">${c.filter(x => x.done?.[t]).length} of ${c.length} completed</p>` : ""}</section>`;
-  }).join("")}</div><div style="height:26px"></div>${rest.length ? group(rest.map(c => choreRow(c, t, { sched: choreText(c) })).join(""), { title: "Other Chores" }) : ""}
-  ${group(rw.length ? rw.map(x => `<div class="row"><button class="txt" data-a="reward" data-id="${x.id}"><b>${esc(x.title)}</b></button>${stars(x.cost)}<button class="text" style="padding-left:14px" data-a="redeem" data-id="${x.id}">Redeem</button></div>`).join("") : empty("No Rewards"), { title: "Rewards", side: plusBtn("newReward", "Add Reward"), foot: "Give chores a star value, then redeem stars for rewards." })}`;
+  }).join("")}</div>${rest.length ? `<div style="height:26px"></div>${group(rest.map(c => choreRow(c, t, { sched: choreText(c) })).join(""), { title: "Other Chores" })}` : ""}`;
+}
+function routinesTab() {
+  const t = today(), on = routinesOn(t), off = S.routines.filter(r => !on.includes(r)).sort((a, b) => a.title.localeCompare(b.title));
+  if (!S.routines.length) return group(empty("No Routines"), { foot: "Routines are picture checklists for things like getting ready for school or bed. Tap the plus button to add one." });
+  return `<div class="stack">${PARTS.map(([v, l]) => { const x = on.filter(r => r.part === v); return x.length ? group(x.map(r => routineRow(r, t)).join(""), { title: l }) : ""; }).join("") || group(empty("No Routines Today"))}${off.length ? group(off.map(r => `<button class="row" style="width:100%" data-a="editRoutine" data-id="${r.id}"><span class="txt"><b>${esc(r.title)}</b><span class="sub">${esc(S.family.people[r.pid]?.name || "Anyone")}, ${(r.days || []).map(d => DAYS[d].slice(0, 3)).join(", ")}</span></span><span class="end">${chev}</span></button>`).join(""), { title: "Other Routines" }) : ""}</div>`;
+}
+function rewardsTab() {
+  const rw = [...S.rewards].sort((a, b) => a.cost - b.cost);
+  return `<div class="stack">${group(persons().map(p => `<div class="row"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span><span class="end">${stars(balance(p.id))}</span></div>`).join(""), { title: "Stars" })}
+  ${group(rw.length ? rw.map(x => `<div class="row"><button class="txt" data-a="reward" data-id="${x.id}"><b>${esc(x.title)}</b></button>${stars(x.cost)}<button class="text" style="padding-left:14px" data-a="redeem" data-id="${x.id}">Redeem</button></div>`).join("") : empty("No Rewards"), { title: "Rewards", foot: "Give chores and routines a star value, then redeem stars for rewards." })}</div>`;
 }
 
 /* Lists */
@@ -764,15 +928,20 @@ function vLists() {
 }
 
 /* Calendar */
-const shown = () => S.events.filter(e => { const w = evPeople(e); return !w.length ? true : w.some(p => !V.hide.has(p.id)); });
+const shown = () => allEvents().filter(e => { const w = evPeople(e); return !w.length ? true : w.some(p => !V.hide.has(p.id)); });
 function vCalendar() {
   const d = V.date, sun = addDays(d, -dow(d));
-  const title = V.view === "month" ? fmt(d, { month: "long", year: "numeric" }) : V.view === "week" ? weekSpan(sun) : d === today() ? "Today" : fmt(d, { weekday: "short", month: "short", day: "numeric" });
-  return `<div class="head"><h1>${title}</h1>${plusBtn("newEvent", "Add Event", d)}</div>
-  <div class="head"><div class="seg">${["day", "week", "month"].map(v => `<button data-a="view" data-v="${v}" aria-pressed="${V.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>
-  <div class="move" style="margin-left:auto"><button class="round" data-a="step" data-v="-1" aria-label="Previous">${ico("left")}</button><button class="pill" data-a="goToday">Today</button><button class="round" data-a="step" data-v="1" aria-label="Next">${ico("right")}</button></div></div>
+  const title = V.view === "list" ? "Upcoming" : V.view === "month" ? fmt(d, { month: "long", year: "numeric" }) : V.view === "week" ? weekSpan(sun) : d === today() ? "Today" : fmt(d, { weekday: "short", month: "short", day: "numeric" });
+  const mv = V.view === "list" ? `<button class="round" data-a="search" aria-label="Search">${ico("search")}</button>` : `<button class="round" data-a="step" data-v="-1" aria-label="Previous">${ico("left")}</button><button class="round" data-a="step" data-v="1" aria-label="Next">${ico("right")}</button>`;
+  return `<div class="head cal"><h1>${title}</h1>${mv}${plusBtn("newEvent", "Add Event", V.view === "list" ? today() : d)}</div>
+  <div class="head"><div class="seg">${["day", "week", "month", "list"].map(v => `<button data-a="view" data-v="${v}" aria-pressed="${V.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div><button class="pill" style="margin-left:auto" data-a="goToday">Today</button></div>
   <div class="who filters" aria-label="Show Events For">${persons().map(p => `<button data-a="filter" data-v="${p.id}" aria-pressed="${!V.hide.has(p.id)}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div>
-  ${{ day: vDay, week: vWeek, month: vMonth }[V.view](shown())}`;
+  ${{ day: vDay, week: vWeek, month: vMonth, list: vUpcoming }[V.view](shown())}`;
+}
+function vUpcoming(evs) {
+  const t = today(); let h = "";
+  for (let i = 0; i < V.span; i++) { const s = addDays(t, i), o = onDay(evs, s).filter(x => x.first || !i); if (!o.length) continue; const w = wxDay(s); h += `<section class="g"><div class="gh"><h2>${i < 2 ? nice(s) : fmt(s, { weekday: "short", month: "short", day: "numeric" })}</h2>${w ? `<span class="twx">${wxIco(w.code)}${deg(w.hi)}<span class="soft">${deg(w.lo)}</span></span>` : ""}</div>${agenda(o, s)}</section>`; }
+  return `<div class="stack">${h || group(empty("No Upcoming Events"))}${V.span < 365 ? group(actRow("more", "Show More", "mid")) : ""}</div>`;
 }
 function vMonth(evs) {
   const d = V.date, first = d.slice(0, 8) + "01", from = addDays(first, -dow(first));
@@ -786,7 +955,7 @@ function vMonth(evs) {
 }
 function vWeek(evs) {
   const sun = addDays(V.date, -dow(V.date));
-  return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = addDays(sun, i), o = onDay(evs, s); return `<div class="wd ${s === today() ? "today" : ""}"><button class="dd" data-a="openDay" data-v="${s}" aria-label="${fmt(s, { weekday: "long", month: "long", day: "numeric" })}">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong></button>${agenda(o, s)}</div>`; }).join("")}</div>`;
+  return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = addDays(sun, i), o = onDay(evs, s); return `<div class="wd ${s === today() ? "today" : ""}"><button class="dd" data-a="openDay" data-v="${s}" aria-label="${fmt(s, { weekday: "long", month: "long", day: "numeric" })}">${DAYS[i].slice(0, 3)}<strong>${utc(s).getUTCDate()}</strong>${wxDay(s) ? `<span class="dwx">${wxIco(wxDay(s).code)}${deg(wxDay(s).hi)}</span>` : ""}</button>${agenda(o, s)}</div>`; }).join("")}</div>`;
 }
 function vDay(evs) {
   const s = V.date, all = onDay(evs, s), top = all.filter(o => o.ev.allDay || (!o.first && !o.last));
@@ -825,7 +994,9 @@ function vFamily() {
   ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
   ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}
   ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<label class="row act file">${V.adding || "Add Photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add Photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
+  ${group(`<button class="row" style="width:100%" data-a="place"><span class="txt" style="flex:none">Location</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${esc(S.family.place?.name || "Not Set")}${chev}</span></button>`, { title: "Weather", foot: "Shows the forecast on Today and beside your events." })}
   ${group(actRow("import", "Import from Apple Calendar"), { title: "Calendar" })}
+  ${group(valueRow("Last Backup", S.family.backupAt ? nice(ymd(new Date(S.family.backupAt))) : "None") + actRow("backNow", "Back Up Now") + actRow("backFile", "Save a Copy") + actRow("restore", "Restore"), { title: "Backup", foot: "Docket backs up every week and keeps the last 4 backups. Photos aren't included." })}
   ${store.demo ? "" : group(`<div class="row"><span class="txt">${esc(S.user.email)}</span></div>` + actRow("signOut", "Sign Out", "red"), { title: "Account" })}
   <p class="foot" style="text-align:center">Docket ${VERSION}</p></div>`;
 }
@@ -848,10 +1019,10 @@ function gate() {
 const dlg = $("#dlg"); let D = null, drawing = false; // replacing a field can fire its change event, which must be ignored
 function openD(d) { D = d; drawD(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 const closeD = () => { D = null; dlg.close(); };
-const confirmD = (title, text, label, run) => openD({ kind: "confirm", title, text, label, run });
+const confirmD = (title, text, label, run, safe = false) => openD({ kind: "confirm", title, text, label, run, safe });
 dlg.addEventListener("close", () => { if (!dlg.open) D = null; });
 dlg.addEventListener("click", e => { if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) closeD(); } });
-const bar = (title, done = "", focus = true) => `<header class="bar"><button type="button" data-a="close">Cancel</button><h2 tabindex="-1" ${focus ? "autofocus" : ""}>${title}</h2>${done ? `<button class="done">${done}</button>` : ""}</header>`;
+const bar = (title, done = "", focus = true, left = "Cancel") => `<header class="bar"><button type="button" data-a="close">${left}</button><h2 tabindex="-1" ${focus ? "autofocus" : ""}>${title}</h2>${done ? `<button class="done">${done}</button>` : ""}</header>`;
 const err = () => `<p class="err" id="derr" role="alert">${esc(D.err || "")}</p>`;
 const dayPick = days => `<div class="pad"><div class="days">${DAYS.map((n, i) => `<button type="button" data-a="dday" data-v="${i}" aria-label="${n}" aria-pressed="${days.includes(i)}">${n[0]}</button>`).join("")}</div></div>`;
 const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`;
@@ -873,7 +1044,7 @@ const DLG = {
     ${group(whoPick("dwho", "Everyone", !e.people.length && !D.ask, id => e.people.includes(id)), { title: D.ask || (shared() && !D.id) ? "Who Is This For?" : "Members" })}
     ${group(check("All Day", "allDay", e.allDay) + when("Starts", 'name="date" data-c="evDate"', e.date, e.allDay ? "" : 'name="start" data-c="evStart"', e.start) + when("Ends", 'name="endDate"', e.endDate, e.allDay ? "" : 'name="end"', e.end))}
     ${group(pick("Repeat", "freq", [["", "Never"], ["daily", "Every Day"], ["weekly", "Every Week"], ["weekly2", "Every 2 Weeks"], ["monthly", "Every Month"], ["yearly", "Every Year"]], e.freq, 'data-c="redraw"') + (wk ? dayPick(e.days) : "") + (e.freq ? field("End Repeat", `<input type="date" name="until" value="${e.until || ""}">`) : ""), { foot: e.freq ? "Leave End Repeat blank to repeat forever." : "" })}
-    ${group(pick("Alert", "remind", REMIND[e.allDay ? "day" : "timed"], e.remind), { foot: e.remind !== "" && !store.demo && S.pushKey === null ? "Notifications haven't been set up for your family yet, so alerts won't be sent." : "" })}
+    ${group(pick("Alert", "remind", REMIND[e.allDay ? "day" : "timed"], e.remind) + check("Show Countdown", "countdown", e.countdown), { foot: e.remind !== "" && !store.demo && S.pushKey === null ? "Notifications haven't been set up for your family yet, so alerts won't be sent." : "" })}
     ${group(`<div class="f"><textarea name="notes" rows="3" maxlength="1000" placeholder="Notes" aria-label="Notes">${esc(e.notes)}</textarea></div>`)}
     ${del("evDel", "Delete Event")}</div></form>`;
   },
@@ -882,13 +1053,13 @@ const DLG = {
     return `<div>${bar(d ? "Delete Event" : "Save Event")}<div class="body"><p class="lead-in">This is a repeating event.</p><div class="acts">
     <button class="btn wide ${d ? "danger" : ""}" data-a="scope" data-v="one">${v} This Event Only</button>${d ? '<button class="btn danger wide" data-a="scope" data-v="after">Delete All Future Events</button>' : ""}<button class="btn ${d ? "danger" : "plain"} wide" data-a="scope" data-v="all">${v} All Events</button></div></div></div>`;
   },
-  confirm() { return `<div>${bar(D.title)}<div class="body"><p class="lead-in">${D.text}</p><button class="btn danger wide" data-a="yes">${D.label}</button></div></div>`; },
+  confirm() { return `<div>${bar(D.title)}<div class="body"><p class="lead-in">${D.text}</p><button class="btn ${D.safe ? "" : "danger"} wide" data-a="yes">${D.label}</button></div></div>`; },
   chore() {
     const c = D.c;
     return `<form data-f="chore">${bar(D.id ? "Edit Chore" : "New Chore", D.id ? "Save" : "Add")}<div class="body">${err()}
     ${group(input(`name="title" required maxlength="80" value="${esc(c.title)}" autocomplete="off"`, "Title"))}
     ${group(whoPick("cwho", "Anyone", !c.pid, id => c.pid === id), { title: "Assigned To" })}
-    ${group(pick("Repeat", "freq", [["once", "Never"], ["daily", "Every Day"], ["weekly", "On Selected Days"]], c.freq, 'data-c="redraw"') + (c.freq === "weekly" ? dayPick(c.days) : when(c.freq === "once" ? "Due" : "Starts", 'name="date"', c.date)))}
+    ${group(pick("Repeat", "freq", [["once", "Never"], ["daily", "Every Day"], ["weekly", "On Selected Days"], ["every", "Custom"]], c.freq, 'data-c="redraw"') + (c.freq === "every" ? `<div class="f"><span>Every</span><div class="dt"><input type="number" name="n" inputmode="numeric" min="1" max="99" required value="${esc(c.n || 1)}" aria-label="Number"><select name="unit" aria-label="Unit">${[["day", "Days"], ["week", "Weeks"], ["month", "Months"]].map(([v, l]) => opt(v, l, c.unit || "month")).join("")}</select></div></div>` : "") + (c.freq === "weekly" ? dayPick(c.days) : when(c.freq === "once" ? "Due" : c.freq === "every" ? "Next Due" : "Starts", 'name="date"', c.date)), { foot: c.freq === "every" ? "After it's completed, the next due date is counted from that day." : "" })}
     ${group(pick("Stars", "stars", [0, 1, 2, 3, 5, 10].map(n => [n, n || "None"]), c.stars || 0), { foot: "Stars are earned each time this chore is completed." })}
     ${del("choreDel", "Delete Chore")}</div></form>`;
   },
@@ -899,6 +1070,7 @@ const DLG = {
     return `<form data-f="person">${bar(D.id ? "Edit Member" : "New Member", D.id ? "Save" : "Add")}<div class="body">${err()}
     ${group(input(`name="name" required maxlength="24" value="${esc(D.name)}" autocomplete="off"`, "Name"), { foot: D.id ? "" : "A unique color is assigned automatically. You can change it later." })}
     ${D.id ? group(`<div class="pad"><div class="colors">${Object.entries(COLORS).map(([c, [, n]]) => { const o = used.get(c); return `<button type="button" data-a="color" data-v="${c}" style="${tint(c)}" aria-pressed="${D.color === c}" aria-label="${n}${o ? ", used by " + esc(o.name) : ""}" ${o ? "disabled" : ""}>${o ? esc(o.name[0].toUpperCase()) : D.color === c ? ico("check") : ""}</button>`; }).join("")}</div></div>`, { title: "Color", foot: "Colors used by other members aren't available." }) : ""}
+    ${group(`<div class="f"><span>Birthday</span><div class="dt"><select name="bm" data-c="redraw" aria-label="Birthday Month">${opt("", "None", D.bm)}${MONTHS.map((m, i) => opt(p2(i + 1), m, D.bm)).join("")}</select>${D.bm ? `<select name="bd" aria-label="Birthday Day">${Array.from({ length: new Date(2000, +D.bm, 0).getDate() }, (_, i) => opt(p2(i + 1), i + 1, D.bd)).join("")}</select>` : ""}</div></div>`)}
     ${p?.uid ? "" : group(check("Child Profile", "kid", D.kid) + (D.kid ? pick("School Lunch", "lunch", [["", "None"], ...Object.entries(SCHOOLS)], D.lunch || "") : ""), { foot: "Child profiles don't need an email or password. Children can have events, chores, stars, and school lunches." })}
     ${D.id && !p?.uid && !D.kid ? group(D.link ? `<div class="f"><input readonly id="invlink" value="${esc(D.link)}" aria-label="Invitation Link"></div>${actRow("share", "Share Invitation")}` : actRow("invite", "Create Invitation"), { title: "Invitation", foot: `Send ${esc(p?.name)} a private link to join. It can be used once and expires in 7 days.` }) : ""}
     ${D.id && !p?.uid ? del("personDel", "Remove Member") : ""}</div></form>`;
@@ -911,6 +1083,34 @@ const DLG = {
     ${group(input(`name="link" type="url" inputmode="url" maxlength="500" value="${esc(m.link)}" autocomplete="off"`, "Recipe Link"))}
     ${del("mealDel", "Delete Meal")}</div></form>`;
   },
+  routine() {
+    const r = find("routines", D.id); if (!r) return `<div>${bar("Routine", "", true, "Done")}<div class="body">${group(empty("This routine was deleted"))}</div></div>`;
+    const p = S.family.people[r.pid], n = routineCount(r, D.day), all = r.steps.length && n === r.steps.length;
+    return `<div><header class="bar"><button type="button" data-a="close">Done</button><h2 tabindex="-1" autofocus>${esc(r.title)}</h2><button type="button" style="justify-self:end" data-a="editRoutine" data-id="${r.id}">Edit</button></header><div class="body" style="${p ? tint(p.color) : ""}">
+    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${r.steps.length}" aria-valuenow="${n}"><i style="width:${r.steps.length ? n / r.steps.length * 100 : 0}%"></i></div>
+    <p class="lead-in big" role="status">${all ? `All done${p ? ", " + esc(p.name) : ""}!${r.stars ? ` ${stars(r.stars)}` : ""}` : `${n} of ${r.steps.length}`}</p>
+    <div class="tiles">${r.steps.map(x => `<button class="tile" role="checkbox" aria-checked="${stepDone(r, D.day, x.id)}" data-a="step1" data-id="${esc(x.id)}"><span class="pic1">${esc(x.pic)}</span><span>${esc(x.text)}</span><i>${ico("check")}</i></button>`).join("")}</div></div></div>`;
+  },
+  editroutine() {
+    const r = D.rt;
+    return `<form data-f="routine">${bar(D.id ? "Edit Routine" : "New Routine", D.id ? "Save" : "Add")}<div class="body">${err()}
+    ${group(input(`name="title" required maxlength="60" value="${esc(r.title)}" autocomplete="off"`, "Title") + pick("Time of Day", "part", PARTS, r.part) + pick("Stars", "stars", [0, 1, 2, 3, 5, 10].map(n => [n, n || "None"]), r.stars || 0))}
+    ${group(`<div class="pad"><div class="who">${persons().map(p => `<button type="button" data-a="rwho" data-v="${p.id}" aria-pressed="${r.pid === p.id}" style="${tint(p.color)}">${disc(p)}${esc(p.name)}</button>`).join("")}</div></div>`, { title: "Assigned To" })}
+    ${group(dayPick(r.days), { title: "Days" })}
+    ${group(r.steps.map((x, i) => `<div class="f stp"><button type="button" class="pk" data-a="pic" data-v="${i}" aria-label="Choose Picture">${esc(x.pic)}</button><input name="s_${i}" data-c="step" maxlength="40" value="${esc(x.text)}" placeholder="Step" aria-label="Step ${i + 1}" autocomplete="off" enterkeyhint="next">${i ? `<button type="button" class="mv" data-a="stepUp" data-v="${i}" aria-label="Move Up">${ico("up")}</button>` : ""}<button type="button" class="mv" data-a="stepDel" data-v="${i}" aria-label="Delete Step">${ico("x")}</button></div>${D.pic === i ? `<div class="pad pics">${PICS.map(e => `<button type="button" data-a="setPic" data-v="${e}" aria-label="${e}">${e}</button>`).join("")}</div>` : ""}`).join("") + actRow("stepAdd", "Add Step"), { title: "Steps", foot: "A picture is chosen for each step. Tap it to change it." })}
+    ${!r.steps.length ? group(actRow("useSteps", "Use Morning Steps", "", "morning") + actRow("useSteps", "Use Bedtime Steps", "", "evening")) : ""}
+    ${del("routineDel", "Delete Routine")}</div></form>`;
+  },
+  weather() {
+    const d = wxFresh() ? wx.d : null; if (!d) return `<div>${bar("Forecast", "", true, "Done")}<div class="body">${group(empty("The forecast isn't available right now"))}</div></div>`;
+    const at = Math.max(0, d.hourly.time.indexOf(`${today()}T${nowHM().slice(0, 2)}:00`)), lo = Math.min(...d.daily.temperature_2m_min), hi = Math.max(...d.daily.temperature_2m_max), w = Math.max(1, hi - lo);
+    return `<div>${bar(esc(S.family.place?.name || "Forecast"), "", true, "Done")}<div class="body">
+    ${group(`<div class="hours">${d.hourly.time.slice(at, at + 24).map((h, i) => `<div><span class="soft">${i ? t12(h.slice(11, 16)) : "Now"}</span>${wxIco(d.hourly.weather_code[at + i], d.hourly.is_day[at + i])}<b>${deg(d.hourly.temperature_2m[at + i])}</b><span class="pop">${d.hourly.precipitation_probability[at + i] >= 20 ? d.hourly.precipitation_probability[at + i] + "%" : ""}</span></div>`).join("")}</div>`)}
+    ${group(d.daily.time.map((s, i) => s < today() ? "" : `<div class="row wd1"><span>${s === today() ? "Today" : fmt(s, { weekday: "short" })}</span>${wxIco(d.daily.weather_code[i])}<span class="pop">${d.daily.precipitation_probability_max[i] >= 20 ? d.daily.precipitation_probability_max[i] + "%" : ""}</span><span class="soft">${deg(d.daily.temperature_2m_min[i])}</span><span class="rng"><i style="left:${(d.daily.temperature_2m_min[i] - lo) / w * 100}%;right:${(hi - d.daily.temperature_2m_max[i]) / w * 100}%"></i></span><span>${deg(d.daily.temperature_2m_max[i])}</span></div>`).join(""), { foot: 'Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>' })}</div></div>`;
+  },
+  place() { return `<form data-f="place">${bar("Weather Location", "Search")}<div class="body">${err()}${group(input('name="q" type="search" required maxlength="60" autocomplete="off" enterkeyhint="search"' + ` value="${esc(D.q || "")}"`, "City or ZIP Code"))}${D.found ? group(D.found.length ? D.found.map((x, i) => actRow("setPlace", esc(x.name), "", i)).join("") : empty("No Results")) : ""}${S.family.place ? group(actRow("setPlace", "Turn Off Weather", "red mid", "off")) : ""}<p class="foot">Docket sends this location to Open-Meteo to get the forecast. It doesn't use your device's location.</p></div></form>`; },
+  search() { return `<div>${bar("Search", "", false, "Done")}<div class="body">${group(input(`id="sq" type="search" autocomplete="off" autofocus value="${esc(D.q || "")}"`, "Events, Meals, Lists, and Chores"))}<div id="sres">${searchHTML(D.q || "")}</div></div></div>`; },
+  restore() { return `<div>${bar("Restore")}<div class="body">${err()}${group(!D.list ? empty("Loading...") : D.list.length ? D.list.map((b, i) => `<button class="row" style="width:100%" data-a="useBackup" data-v="${i}"><span class="txt">${fmt(b.date, { weekday: "long", month: "long", day: "numeric" })}</span><span class="end">${chev}</span></button>`).join("") : empty("No Backups"), { title: "Backups", foot: "Restoring adds back anything that's been deleted since the backup. It doesn't change or remove what you have now." })}${group(`<label class="row act file">Choose a File<input type="file" accept="application/json,.json" data-c="backup" aria-label="Choose a File"></label>`)}</div></div>`; },
   whoDid() {
     const own = persons().find(p => p.id === D.c.pid), all = own ? [own, ...persons().filter(p => p.id !== own.id)] : persons();
     return `<div>${bar("Completed By")}<div class="body"><p class="lead-in">${esc(D.c.title)} earns ${D.c.stars} star${D.c.stars === 1 ? "" : "s"}.</p>${group(all.map(p => `<button class="row" style="width:100%" data-a="did" data-v="${p.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span>${p === own ? '<span class="end">Assigned</span>' : ""}</button>`).join(""))}</div></div>`;
@@ -922,21 +1122,30 @@ const DLG = {
   forgot() { return `<form data-f="forgot">${bar("Reset Passcode", "Continue")}<div class="body">${err()}${group(input('name="password" type="password" required autocomplete="current-password"', "Password"), { foot: `Enter the password for ${esc(S.user.email)}. This turns off Shared iPad. You can turn it on again with a new passcode.` })}</div></form>`; },
   import() { return `<form data-f="import">${bar("Import Events", "Import")}<div class="body">${err()}${group('<div class="f"><textarea name="data" rows="6" required placeholder="Paste Events" aria-label="Paste Events"></textarea></div>', { foot: "Run the Calendar Export script in Scriptable, then paste here. Events are added for everyone, and you can change that for each event. Importing again won't create duplicates." })}</div></form>`; },
 };
+function searchHTML(q) {
+  const k = q.trim().toLowerCase(), t = today(); if (k.length < 2) return ""; const hit = (...x) => x.some(v => (v || "").toLowerCase().includes(k));
+  const row = (type, id, title, sub, v = "") => `<button class="row" style="width:100%" data-a="found" data-v="${type}|${v}" data-id="${id}"><span class="txt"><b>${esc(title)}</b><span class="sub">${sub}</span></span><span class="end">${chev}</span></button>`, yr = { weekday: "short", month: "short", day: "numeric", year: "numeric" };
+  const ev = allEvents().filter(e => hit(e.title, e.location, e.notes)).map(e => ({ e, s: nextStart(e, t) || e.date })).sort((a, b) => (a.s < t) - (b.s < t) || (a.s < t ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s))).slice(0, 25);
+  const ml = S.meals.filter(m => hit(m.title, ...(m.items || []))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15), it = S.items.filter(i => hit(i.text)).slice(0, 15), ch = S.chores.filter(c => hit(c.title)).slice(0, 15), rt = S.routines.filter(r => hit(r.title, ...r.steps.map(x => x.text))).slice(0, 10);
+  const g = (title, rows) => rows.length ? group(rows.join(""), { title }) : "";
+  return g("Events", ev.map(({ e, s }) => row("event", e.id, e.title, fmt(s, yr) + (e.allDay ? "" : ", " + t12(e.start)), s))) + g("Meals", ml.map(m => row("meal", m.id, m.title, `${slotName(m.slot)}, ${fmt(m.date, yr)}`))) + g("Lists", it.map(i => row("item", i.id, i.text, esc(find("lists", i.listId)?.name || "List") + (i.done ? ", Completed" : "")))) + g("Chores", ch.map(c => row("chore", c.id, c.title, esc(S.family.people[c.pid]?.name || "Anyone")))) + g("Routines", rt.map(r => row("routine", r.id, r.title, esc(S.family.people[r.pid]?.name || "Anyone")))) || group(empty("No Results"));
+}
 /* Copy typed values into the draft before redrawing */
 function sync() {
   const f = dlg.querySelector("form"); if (!f || !D) return;
-  const v = Object.fromEntries(new FormData(f)), o = D.e || D.m || D.c || D;
+  const v = Object.fromEntries(new FormData(f)), o = D.e || D.m || D.c || D.rt || D;
   for (const k in v) if (k !== "data") o[k] = v[k];
+  if (D.rt) D.rt.steps.forEach((x, i) => { const n = "s_" + i; if (n in v) { if (x.text !== v[n] && !x.own) x.pic = guessPic(v[n]); x.text = v[n]; delete D.rt[n]; } });
   if (D.kind === "person" && f.kid) D.kid = f.kid.checked;
-  if (D.e) { D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = ""; }
+  if (D.e) { D.e.countdown = f.countdown.checked; D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = ""; }
 }
 function draft(ev, occ) {
   const r = ev.repeat, shift = diff(ev.date, occ);
-  return { title: ev.title, people: [...ev.people], allDay: ev.allDay, date: occ, endDate: addDays(ev.endDate || ev.date, shift), start: ev.start || "09:00", end: ev.end || "10:00", freq: r ? r.freq + (r.freq === "weekly" && r.every === 2 ? "2" : "") : "", days: r?.days?.length ? [...r.days] : [dow(ev.date)], until: r?.until || "", location: ev.location || "", notes: ev.notes || "", remind: ev.remind == null ? "" : String(ev.remind) };
+  return { title: ev.title, people: [...ev.people], allDay: ev.allDay, date: occ, endDate: addDays(ev.endDate || ev.date, shift), start: ev.start || "09:00", end: ev.end || "10:00", freq: r ? r.freq + (r.freq === "weekly" && r.every === 2 ? "2" : "") : "", days: r?.days?.length ? [...r.days] : [dow(ev.date)], until: r?.until || "", location: ev.location || "", notes: ev.notes || "", remind: ev.remind == null ? "" : String(ev.remind), countdown: !!ev.countdown };
 }
 function fromDraft(e) {
   const wk = e.freq.startsWith("weekly");
-  return { title: e.title.trim(), people: e.people, allDay: e.allDay, date: e.date, endDate: e.endDate, start: e.allDay ? "" : e.start, end: e.allDay ? "" : e.end, location: e.location.trim(), notes: e.notes.trim(), except: [], remind: e.remind === "" ? null : Number(e.remind),
+  return { title: e.title.trim(), people: e.people, allDay: e.allDay, date: e.date, endDate: e.endDate, start: e.allDay ? "" : e.start, end: e.allDay ? "" : e.end, location: e.location.trim(), notes: e.notes.trim(), except: [], remind: e.remind === "" ? null : Number(e.remind), countdown: !!e.countdown,
     repeat: e.freq ? { freq: wk ? "weekly" : e.freq, every: e.freq === "weekly2" ? 2 : 1, days: wk ? [...e.days].sort() : [], until: e.until || null } : null };
 }
 const bare = ({ id, ...d }) => structuredClone(d);
@@ -997,6 +1206,10 @@ function buildImport(text) {
   return { fresh, skipped: out.length - fresh.length };
 }
 
+function askRestore(text) {
+  const b = readBackup(text);
+  confirmD("Restore Backup", `Anything deleted since ${fmt(/^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : today(), { month: "long", day: "numeric" })} will be added back. What you have now won't change.`, "Restore", async () => { const n = await restoreBackup(b); toast(n ? `Restored ${n} item${n === 1 ? "" : "s"}` : "Nothing was missing"); }, true);
+}
 async function addPhotos(files) {
   const room = MAXPHOTOS - S.photos.length; let n = 0, bad = 0;
   if (room <= 0) return toast(`You have ${MAXPHOTOS} photos. Delete some to add more.`);
@@ -1020,16 +1233,39 @@ const ACT = {
   goToday() { V.date = today(); render(); },
   pick(v) { V.date = v; render(); }, openDay(v) { V.date = v; V.view = "day"; render(); },
   filter(v) { V.hide.has(v) ? V.hide.delete(v) : V.hide.add(v); render(); },
-  newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", ask: shared(), e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "", remind: "30" } }); },
-  event(occ, id) { const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
+  newEvent(v) { const h = Math.min(22, new Date().getHours() + 1); openD({ kind: "event", ask: shared(), e: { title: "", people: [], allDay: false, date: v, endDate: v, start: p2(h) + ":00", end: p2(h + 1) + ":00", freq: "", days: [dow(v)], until: "", location: "", notes: "", remind: "30", countdown: false } }); },
+  sub(v) { V.sub = v; render(); }, more() { V.span = Math.min(365, V.span + 90); render(); },
+  search() { openD({ kind: "search", q: "" }); }, weather() { openD({ kind: "weather", live: true }); },
+  found(v, id) { const [type, s] = v.split("|"); closeD(); if (type === "event") { V.tab = "calendar"; V.view = "day"; V.date = s; render(); ACT.event(s, id); } else if (type === "item") { ACT.tab("lists"); } else ACT[type]("", id); },
+  place() { openD({ kind: "place" }); },
+  async setPlace(_, i) { const x = i === "off" ? null : D.found[+i]; await store.fam({ place: x }); wxTry = 0; closeD(); render(); toast(x ? "Location saved" : "Weather turned off"); },
+  routine(_, id) { openD({ kind: "routine", id, day: today(), live: true }); },
+  step1(_, id) { const r = find("routines", D.id); if (r) { tickStep(r, D.day, id); drawD(); } },
+  newRoutine() { openD({ kind: "editroutine", rt: { title: "", part: "morning", pid: (persons().find(p => p.kid) || persons()[0]).id, days: [1, 2, 3, 4, 5], stars: 0, steps: [] } }); },
+  editRoutine(_, id) { const r = find("routines", id); if (r) openD({ kind: "editroutine", id, orig: structuredClone(r), rt: { title: r.title, part: r.part, pid: r.pid, days: [...r.days], stars: r.stars || 0, steps: r.steps.map(x => ({ ...x, own: true })) } }); },
+  routineDel() { const { id, orig } = D; store.del("routines", id); closeD(); toast("Deleted", () => store.put("routines", id, bare(orig))); },
+  rwho(v) { sync(); D.rt.pid = v; drawD(); },
+  stepAdd() { sync(); if (D.rt.steps.length >= 20) return dErr("A routine can have up to 20 steps."); D.pic = null; D.rt.steps.push({ id: newId(6), text: "", pic: "⭐" }); drawD(); dlg.querySelector(`[name=s_${D.rt.steps.length - 1}]`).focus(); },
+  stepDel(v) { sync(); D.pic = null; D.rt.steps.splice(+v, 1); drawD(); }, stepUp(v) { sync(); D.pic = null; const a = D.rt.steps, i = +v; [a[i - 1], a[i]] = [a[i], a[i - 1]]; drawD(); },
+  pic(v) { sync(); D.pic = D.pic === +v ? null : +v; drawD(); }, setPic(v) { sync(); const x = D.rt.steps[D.pic]; x.pic = v; x.own = true; D.pic = null; drawD(); },
+  useSteps(_, part) { sync(); const m = part === "morning"; D.rt.part = part; D.rt.title ||= m ? "Morning Routine" : "Bedtime Routine"; if (!m) D.rt.days = [0, 1, 2, 3, 4, 5, 6]; D.rt.steps = (m ? MORNING : BEDTIME).map(text => ({ id: newId(6), text, pic: guessPic(text) })); drawD(); },
+  async backNow() { toast("Backing up..."); await store.saveBackup(await store.snapshot()); toast("Backup complete"); },
+  async backFile() {
+    const name = `Docket Backup ${today()}.json`, text = JSON.stringify(packBackup(S)), file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") throw e; } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
+  async restore() { openD({ kind: "restore", list: null }); const me = D; let list; try { list = await store.backups(); } catch (e) { if (D === me) { D.list = []; drawD(); } throw e; } if (D === me) { D.list = list; drawD(); } },
+  useBackup(v) { askRestore(D.list[+v].data); },
+  event(occ, id) { if (id.startsWith("bday_")) { if (!locked()) ACT.person("", id.slice(5)); return; } const ev = find("events", id); if (ev) openD({ kind: "event", id, occ, orig: structuredClone(ev), e: draft(ev, occ) }); },
   evDel() { const { id, orig, occ } = D; if (orig.repeat) return openD({ kind: "scope", what: "delete", id, orig, occ }); store.del("events", id); closeD(); toast("Deleted", () => store.put("events", id, orig)); },
   scope(v) { saveScope(v); },
   dwho(v) { sync(); D.ask = false; D.err = ""; const p = D.e.people; D.e.people = !v ? [] : p.includes(v) ? p.filter(x => x !== v) : [...p, v]; drawD(); },
-  dday(v) { sync(); const o = D.e || D.c, n = +v; o.days = o.days.includes(n) ? o.days.filter(x => x !== n) : [...o.days, n]; drawD(); },
+  dday(v) { sync(); const o = D.e || D.c || D.rt, n = +v; o.days = o.days.includes(n) ? o.days.filter(x => x !== n) : [...o.days, n]; drawD(); },
   cwho(v) { sync(); D.c.pid = v || null; drawD(); },
   close() { closeD(); }, async yes() { const run = D.run; closeD(); await run(); },
-  newChore() { openD({ kind: "chore", c: { title: "", pid: null, freq: "daily", days: [dow(today())], date: today(), stars: 0 } }); },
-  chore(_, id) { const c = find("chores", id); if (c) openD({ kind: "chore", id, orig: structuredClone(c), c: { ...structuredClone(c), days: c.days?.length ? [...c.days] : [dow(today())] } }); },
+  newChore() { openD({ kind: "chore", c: { title: "", pid: null, freq: "daily", days: [dow(today())], date: today(), stars: 0, n: 1, unit: "month" } }); },
+  chore(_, id) { const c = find("chores", id); if (c) openD({ kind: "chore", id, orig: structuredClone(c), c: { ...structuredClone(c), date: c.freq === "every" ? choreNext(c) : c.date, days: c.days?.length ? [...c.days] : [dow(today())] } }); },
   choreDel() { const { id, orig } = D; store.del("chores", id); closeD(); toast("Deleted", () => store.put("chores", id, orig)); },
   choreTick(day, id) { const c = find("chores", id); if (!c) return; if (!c.done?.[day] && c.stars && (shared() || !S.family.people[c.pid])) return openD({ kind: "whoDid", c: structuredClone(c), day }); tickChore(c, day, c.pid); },
   did(pid) { const c = find("chores", D.c.id), day = D.day; closeD(); if (c && !c.done?.[day]) tickChore(c, day, pid); },
@@ -1055,8 +1291,8 @@ const ACT = {
   list(_, id) { openD({ kind: "list", id, name: find("lists", id).name }); },
   listDel() { const id = D.id, l = structuredClone(find("lists", id)), it = structuredClone(S.items.filter(i => i.listId === id)); store.del("lists", id); if (it.length) store.del("items", it.map(i => i.id)); closeD(); toast("Deleted", () => { store.put("lists", id, l); it.forEach(i => store.put("items", i.id, i)); }); },
   renameFam() { openD({ kind: "fam" }); },
-  newPerson() { openD({ kind: "person", name: "", kid: false, lunch: "" }); },
-  person(_, id) { const p = S.family.people[id]; openD({ kind: "person", id, name: p.name, color: p.color, kid: !!p.kid, lunch: p.lunch || "" }); },
+  newPerson() { openD({ kind: "person", name: "", kid: false, lunch: "", bm: "", bd: "01" }); },
+  person(_, id) { const p = S.family.people[id]; openD({ kind: "person", id, name: p.name, color: p.color, kid: !!p.kid, lunch: p.lunch || "", bm: (p.bday || "").slice(0, 2), bd: (p.bday || "").slice(3) || "01" }); },
   color(v) { sync(); D.color = v; D.err = ""; drawD(); },
   async invite() { sync(); D.link = await store.invite(D.id); D.err = ""; drawD(); },
   async share() { const url = D.link, name = S.family.people[D.id].name; if (navigator.share) { try { await navigator.share({ title: "Docket", text: `${name}, here's your private link to join us on Docket:`, url }); } catch (e) { if (e.name !== "AbortError") throw e; } } else { await navigator.clipboard.writeText(url); toast("Link copied"); } },
@@ -1069,7 +1305,7 @@ const ACT = {
 };
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
-  const a = b.dataset.a, slow = ["invite", "claim", "reset", "pushOn", "pushOff", "pushTest"].includes(a);
+  const a = b.dataset.a, slow = ["backNow", "restore", "setPlace", "invite", "claim", "reset", "pushOn", "pushOff", "pushTest"].includes(a);
   try { if (slow) b.disabled = true; await ACT[a](b.dataset.v, b.dataset.id); }
   catch (x) { console.error(x); D ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
   finally { if (slow && b.isConnected) b.disabled = false; }
@@ -1079,6 +1315,8 @@ document.addEventListener("change", e => {
   if (c === "wall") { local.set("fc-wall", e.target.checked ? "1" : null); awake(); render(); return; }
   if (c === "shared") { const on = e.target.checked; e.target.checked = !on; if (on) openD({ kind: "setpin" }); else { setShared(false); V.open = false; render(); toast("Shared iPad turned off"); } return; }
   if (c === "slides") { local.set("fc-slides", e.target.checked ? null : "0"); return; }
+  if (c === "step") { const i = +e.target.name.slice(2), x = D.rt?.steps[i]; if (x) { sync(); const b = e.target.parentElement.querySelector(".pk"); if (b) b.textContent = x.pic; } return; }
+  if (c === "backup") { const f = e.target.files[0]; if (f) f.text().then(askRestore).catch(x => dErr(x.message)); return; }
   if (c === "photos") { addPhotos([...e.target.files]); return; }
   if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; drawD(); } return; }
   const was = D.e && { date: D.e.date, start: D.e.start, end: D.e.end, endDate: D.e.endDate };
@@ -1087,6 +1325,8 @@ document.addEventListener("change", e => {
   if (c === "evStart" && D.e.start) { const len = Math.max(15, diff(was.date, was.endDate) * 1440 + mins(was.end) - mins(was.start)), n = mins(D.e.start) + len; D.e.end = hm(n); D.e.endDate = addDays(D.e.date, Math.floor(n / 1440)); }
   drawD();
 });
+document.addEventListener("input", e => { if (e.target.id === "sq" && D?.kind === "search") { D.q = e.target.value; $("#sres").innerHTML = searchHTML(D.q); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && /^s_\d+$/.test(e.target.name || "")) { e.preventDefault(); const n = dlg.querySelector(`[name=s_${+e.target.name.slice(2) + 1}]`); n ? n.focus() : ACT.stepAdd(); } });
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, btn = f.querySelector(".done, button.btn, .plus");
   try {
@@ -1108,9 +1348,22 @@ document.addEventListener("submit", async e => {
     if (k === "chore") {
       const c = D.c; if (!c.title.trim()) throw new Error("Enter a title for this chore."); if (c.freq === "weekly" && !c.days.length) throw new Error("Select at least one day.");
       const v = { title: c.title.trim(), pid: c.pid, freq: c.freq, days: c.freq === "weekly" ? [...c.days].sort() : [], date: c.date || today(), stars: Number(c.stars) || 0 };
+      if (c.freq === "every") Object.assign(v, { n: Math.min(99, Math.max(1, Math.round(Number(c.n)) || 1)), unit: c.unit || "month" });
+      if (D.id && c.freq === "every" && (D.orig.freq !== "every" || v.date !== choreNext(D.orig))) Object.assign(v, { last: null, prev: null });
       D.id ? store.patch("chores", D.id, v) : store.put("chores", newId(), { ...v, done: {} }); closeD(); toast("Saved");
     }
     if (k === "list") { const n = D.name.trim(); if (!n) return; D.id ? store.patch("lists", D.id, { name: n }) : store.put("lists", newId(), { name: n, order: Date.now() }); closeD(); }
+    if (k === "routine") {
+      const x = D.rt, steps = x.steps.filter(y => y.text.trim()).map(y => ({ id: y.id, text: y.text.trim(), pic: y.pic }));
+      if (!x.title.trim()) throw new Error("Enter a title for this routine."); if (!x.days.length) throw new Error("Select at least one day."); if (!steps.length) throw new Error("Add at least one step.");
+      const v = { title: x.title.trim(), part: x.part, pid: x.pid, days: [...x.days].sort(), stars: Number(x.stars) || 0, steps };
+      D.id ? store.patch("routines", D.id, v) : store.put("routines", newId(), { ...v, done: {} }); closeD(); toast("Saved");
+    }
+    if (k === "place") {
+      const q = D.q.trim(), me = D; if (q.length < 2) throw new Error("Enter a city or ZIP code."); let d;
+      try { d = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`)).json(); } catch { throw new Error("Docket couldn't connect. Check your internet connection."); }
+      if (D === me) { D.found = (d.results || []).filter(x => Number.isFinite(x.latitude) && Number.isFinite(x.longitude)).map(x => ({ name: [x.name, x.country_code === "US" ? x.admin1 : x.country].filter(Boolean).join(", "), lat: Math.round(x.latitude * 100) / 100, lon: Math.round(x.longitude * 100) / 100 })); drawD(); }
+    }
     if (k === "reward") { const v = { title: D.title.trim(), cost: Math.max(1, Math.round(Number(D.cost)) || 1) }; if (!v.title) return; store.put("rewards", D.id || newId(), v); closeD(); toast("Saved"); }
     if (k === "meal") {
       const m = D.m, items = m.items.split("\n").map(x => x.trim()).filter(Boolean), id = `${m.date}_${m.slot}`, link = m.link.trim();
@@ -1128,8 +1381,8 @@ document.addEventListener("submit", async e => {
     if (k === "forgot") { const pw = D.password; delete D.password; await store.signIn(S.user.email, pw); setShared(false); closeD(); render(); toast("Shared iPad turned off"); }
     if (k === "fam") { await store.rename(D.name.trim() || S.family.name); closeD(); }
     if (k === "person") {
-      const { id, color } = D, name = D.name.trim(), kid = !!D.kid, lunch = kid ? D.lunch || "" : ""; if (!name) throw new Error("Enter a name.");
-      await store.people(p => { if (id) { if (!p[id]) throw new Error("This member was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch }; });
+      const { id, color } = D, name = D.name.trim(), kid = !!D.kid, lunch = kid ? D.lunch || "" : "", bday = D.bm ? `${D.bm}-${p2(Math.min(+D.bd || 1, new Date(2000, +D.bm, 0).getDate()))}` : ""; if (!name) throw new Error("Enter a name.");
+      await store.people(p => { if (id) { if (!p[id]) throw new Error("This member was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; p[id].bday = bday; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch, bday }; });
       closeD(); toast(id ? "Saved" : `${name} added`);
     }
     if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); }
@@ -1151,6 +1404,7 @@ function idle() {
   $("#dim").hidden = !dim; if (dim) $("#dim").textContent = t12(nowHM()).replace(/ .M/, "");
   if (dim) stopShow(); else if (wall() && slides() && S.photos.length && quiet > 300000 && !dlg.open && S.mode === "app") startShow();
   if (shared() && V.open && quiet > 180000) { if (dlg.open) closeD(); V.open = false; V.tab = "today"; render(); }
+  if (wall() && quiet > 180000 && dlg.open && (D?.live || D?.kind === "search")) closeD();
   if (wall() && quiet > 180000 && !dlg.open && !document.activeElement?.value && V.tab !== "today" && S.mode === "app") { V.tab = "today"; V.date = today(); render(); }
   const typing = document.activeElement?.matches?.("select,input[type=date],input[type=time]");
   if (minute !== nowHM() && !typing) { minute = nowHM(); caption(); if (day !== today()) { if (V.date === day) V.date = today(); day = today(); } if (S.mode === "app") render(); }
