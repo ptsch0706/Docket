@@ -441,7 +441,7 @@ function demoStore() {
     put(k, id, d) { S[k] = [...S[k].filter(x => x.id !== id), { ...structuredClone(d), id }]; again(); },
     patch(k, id, d) { const o = S[k].find(x => x.id === id); if (o) for (const f in d) setPath(o, f, d[f]); again(); },
     del(k, ids) { S[k] = S[k].filter(x => ![].concat(ids).includes(x.id)); again(); },
-    async putMany(k, docs) { S[k] = [...S[k], ...docs]; again(); },
+    async putMany(k, docs) { const ids = new Set(docs.map(d => d.id)); S[k] = [...S[k].filter(x => !ids.has(x.id)), ...docs]; again(); },
     merge(k, id, d) { let o = S[k].find(x => x.id === id); if (!o) S[k] = [...S[k], o = { id }]; deepMerge(o, d); again(); },
     async addPhoto(id, meta, data) { pics[id] = data; S.photos = [...S.photos, { ...meta, id }]; again(); },
     async photo(id) { return pics[id]; }, async delPhoto(id) { this.del("photos", id); }, async fold() {},
@@ -750,7 +750,7 @@ function readCalendar(text, tz, from, to) {
 
 async function ask(path, url) {
   if (store.demo) throw new Error("This is available after you sign in.");
-  if (!S.pushKey) throw new Error("This isn't set up for your family yet.");
+  if (!S.pushKey) throw new Error(known() ? OUT : "This isn't set up for your family yet.");
   return pushApi(path, { url });
 }
 const kept = {}, calBusy = {}, calTry = {}; let calV = 0;
@@ -908,11 +908,20 @@ function toMoment(date, time, tz) {
   for (let i = 0; i < 3; i++) { const w = wallTime(guess, tz), off = want - (utc(w.date).getTime() + mins(w.time) * 60000); if (!off) break; guess += off; }
   return guess;
 }
+/* A note when an event is close enough that a chosen alert would already be in the past */
+function lateAlert(e) {
+  if (e.freq || !e.date || (!e.allDay && !e.start)) return "";
+  const tz = S.family.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, now = Date.now(), begins = toMoment(e.date, e.allDay ? "00:00" : e.start, tz), picked = [e.remind, e.remind2].filter(x => x !== "" && x != null).map(Number), late = picked.filter(n => begins - n * 60000 <= now).length;
+  if (!late || (e.allDay ? (e.endDate || e.date) < wallTime(now, tz).date : begins <= now)) return "";
+  return picked.length > 1 && late === 1 ? "One of these alert times has already passed, so only the other will be sent." : "This alert time has already passed, so it won't be sent. Choose a later one.";
+}
+/* Imported events that are still to come and have no alert */
+const silent = () => { const t = today(); return S.events.filter(e => e.importKey && e.remind == null && (nextStart(e, t) || (e.endDate || e.date) >= t)); };
 function buildAlerts(events, family, now) {
   const tz = family.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, from = addDays(wallTime(now, tz).date, -1), out = [], people = family.people || {};
   for (const ev of events) {
     const early = [...new Set([ev.remind, ev.remind2].filter(n => typeof n === "number"))]; if (!early.length) continue;
-    const named = (ev.people || []).filter(id => people[id]), who = named.length && !named.some(id => people[id].kid) ? named.map(id => people[id].uid).filter(Boolean) : null;
+    const named = (ev.people || []).filter(id => people[id]), phones = named.map(id => people[id].uid).filter(Boolean), who = phones.length && !named.some(id => people[id].kid) ? phones : null; // nobody named has joined yet: tell everyone who has
     for (let i = 0; i <= AHEAD + 2; i++) {
       const start = addDays(from, i); if (!startsOn(ev, start)) continue;
       const begins = toMoment(start, ev.allDay ? "00:00" : ev.start || "00:00", tz);
@@ -1019,11 +1028,12 @@ async function sendAlerts() {
   try { await pushApi("/schedule", { alerts, board }); S.sent = { key, at: Date.now() }; } catch (e) { console.error(e); planT = setTimeout(sendAlerts, 60000); }
   finally { planning = false; if (planAgain) { planAgain = false; planAlerts(); } }
 }
-/* Find out whether the alert service is set up */
+/* Find out whether the alert service is set up. Once it has answered, a failure just means it can't be reached right now. */
+const known = () => !!local.get("fc-key"), OUT = "Docket can't connect right now. Try again later.";
 async function findPush() {
-  if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < (S.pushKey === null ? 60000 : 10000)) return; keyAt = Date.now(); const was = S.pushKey;
+  if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < (S.pushKey === null ? (known() ? 20000 : 60000) : 10000)) return; keyAt = Date.now(); const was = S.pushKey;
   try { const r = await fetch(PUSH_URL + "/key"); S.pushKey = r.ok ? (await r.json()).key || null : null; } catch { S.pushKey = null; }
-  if (S.pushKey) { planAlerts(); for (const k in lunches) if (lunches[k].failed) delete lunches[k]; } if (was !== S.pushKey && ["family", "today", "meals"].includes(V.tab) && !dlg.open) render();
+  if (S.pushKey) { local.set("fc-key", "1"); planAlerts(); for (const k in lunches) if (lunches[k].failed) delete lunches[k]; } if (was !== S.pushKey && ["family", "today", "meals"].includes(V.tab) && !dlg.open) render();
 }
 const register = sub => pushApi("/device", { device: local.get("fc-dev"), sub: sub.toJSON(), shared: shared() });
 async function pushOn() {
@@ -1129,7 +1139,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.4.2";
+const VERSION = "0.4.3";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1188,7 +1198,7 @@ const planRow = s => `<button class="row act" data-a="newMeal" data-v="${s}">Add
 function lunchNote(days) {
   if (!eaters().length || eaters().some(p => days.some(s => lunchOn(p, s)?.items.length))) return "";
   const bad = eaters().some(p => lunches[`fc-lunch-${p.lunch}-${monday(days[1])}`]?.failed);
-  return `<p class="foot">${bad ? (S.pushKey ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches aren't available yet.") : "No school lunch menu has been posted for this week."}</p>`;
+  return `<p class="foot">${bad ? (S.pushKey || known() ? "The school lunch menu couldn't be loaded. Docket will try again later." : "School lunches aren't available yet.") : "No school lunch menu has been posted for this week."}</p>`;
 }
 const sm = { month: "short", day: "numeric" };
 const weekSpan = sun => { const sat = addDays(sun, 6); return `${fmt(sun, sm)} – ${sun.slice(0, 7) === sat.slice(0, 7) ? utc(sat).getUTCDate() : fmt(sat, sm)}`; };
@@ -1308,13 +1318,14 @@ const mySum = () => S.family.sum?.[S.user?.uid] || {}, sumLabel = () => { const 
 const SUMDAY = [["", "Off"], ...["05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "09:00"].map(v => [v, t12(v)]), ...["18:00", "19:00", "20:00", "21:00"].map(v => ["-" + v, t12(v) + " the Night Before"])], SUMWEEK = [["", "Off"], ...["08:00", "12:00", "15:00", "17:00", "18:00", "19:00", "20:00"].map(v => [v, "Sunday, " + t12(v)])];
 const themeRow = () => field("Appearance", `<select data-c="theme" aria-label="Appearance">${[["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => opt(v, l, local.get("fc-theme") || "auto")).join("")}</select>`);
 function calGroup() {
-  return group(S.cals.map(c => `<button class="row person" style="width:100%" data-a="cal" data-id="${c.id}"><span class="txt"><b>${esc(calName(c))}</b><span class="sub">${evPeople(c).map(p => esc(p.name)).join(", ") || "Everyone"}${calTry[c.id]?.bad && !calBusy[c.id] && Date.now() - calTry[c.id].at < 900000 ? ". Couldn't update" : ""}</span></span><span class="end">${chev}</span></button>`).join("") + actRow("newCal", "Add Calendar") + actRow("import", "Import from Apple Calendar"), { foot: "Add a school calendar, or any calendar that has a link." });
+  return group(S.cals.map(c => `<button class="row person" style="width:100%" data-a="cal" data-id="${c.id}"><span class="txt"><b>${esc(calName(c))}</b><span class="sub">${evPeople(c).map(p => esc(p.name)).join(", ") || "Everyone"}${calTry[c.id]?.bad && !calBusy[c.id] && Date.now() - calTry[c.id].at < 900000 ? ". Couldn't update" : ""}</span></span><span class="end">${chev}</span></button>`).join("") + actRow("newCal", "Add Calendar") + actRow("import", "Import from Apple Calendar") + (silent().length ? actRow("loud", "Add Alerts to Imported Events") : ""), { foot: "Add a school calendar, or any calendar that has a link." });
 }
 function pushBox() {
   const g = (rows, foot) => group(rows, { foot });
   if (store.demo) return g(valueRow("Event Alerts", "Off"), "Notifications are available after you sign in.");
   if (!canPush()) return g(valueRow("Event Alerts", "Unavailable"), "To get notifications, add Docket to your Home Screen, then open it from there.");
   if (S.pushKey === undefined) return g(valueRow("Event Alerts", "Checking..."));
+  if (!S.pushKey && known()) return g(valueRow("Event Alerts", pushIsOn() ? "On" : "Unavailable") + actRow("findPush", "Check Again"), "Docket can't reach the alert service right now. Alerts that are already scheduled will still arrive.");
   if (!S.pushKey) return g(valueRow("Event Alerts", "Not Set Up") + actRow("findPush", "Check Again"), "Notifications haven't been set up for your family yet.");
   if (Notification.permission === "denied") return g(valueRow("Event Alerts", "Off"), "To turn on notifications, go to Settings > Notifications > Docket.");
   if (pushIsOn()) return g(valueRow("Event Alerts", "On") + (shared() ? "" : linkRow("sum", "Summaries", sumLabel())) + actRow("pushTest", "Send Test Notification") + actRow("pushOff", "Turn Off Notifications", "red"), shared() ? "This iPad gets alerts for everyone's events." : "You'll get alerts for your events, your children's events, and events for everyone.");
@@ -1339,7 +1350,7 @@ function vFamily() {
   return `<div class="stack"><div class="head"><h1>Family</h1></div>
   ${group(persons().map(p => `<button class="row person" style="width:100%" data-a="person" data-id="${p.id}"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span><span class="end">${status(p)}${chev}</span></button>`).join("") + actRow("newPerson", "Add Member"), { title: "Members" })}
   ${group(linkRow("renameFam", "Family Name", esc(S.family.name)) + page("photos", "Photos", S.photos.length || "None") + page("calendars", "Calendars", S.cals.length || "None") + linkRow("place", "Weather", esc(S.family.place?.name || "Not Set")))}
-  ${group(page("notifications", "Notifications", pushIsOn() && S.pushKey ? "On" : "Off") + linkRow("today", "Today Screen", "") + themeRow() + (store.demo ? "" : linkRow("widget", "Widget", local.get("fc-widget") ? "On" : "Off")) + (DEVICE() ? page("ipad", "This iPad", shared() ? "Shared" : "") : ""), { title: "This Device" })}
+  ${group(page("notifications", "Notifications", pushIsOn() && (S.pushKey || known()) ? "On" : "Off") + linkRow("today", "Today Screen", "") + themeRow() + (store.demo ? "" : linkRow("widget", "Widget", local.get("fc-widget") ? "On" : "Off")) + (DEVICE() ? page("ipad", "This iPad", shared() ? "Shared" : "") : ""), { title: "This Device" })}
   ${group(page("backup", "Backup", last ? nice(ymd(new Date(last))) : "None") + (store.demo ? "" : page("account", "Account", "")))}
   <p class="foot" style="text-align:center">Docket ${VERSION}</p></div>`;
 }
@@ -1405,7 +1416,7 @@ const DLG = {
     ${group(whoPick("dwho", "Everyone", !e.people.length && !D.ask, id => e.people.includes(id)), { title: D.ask || (shared() && !D.id) ? "Who Is This For?" : "Members" })}
     ${group(check("All Day", "allDay", e.allDay) + when("Starts", 'name="date" data-c="evDate"', e.date, e.allDay ? "" : 'name="start" data-c="evStart"', e.start) + when("Ends", 'name="endDate"', e.endDate, e.allDay ? "" : 'name="end"', e.end))}
     ${group(pick("Repeat", "freq", [["", "Never"], ["daily", "Every Day"], ["weekly", "Every Week"], ["weekly2", "Every 2 Weeks"], ["monthly", "Every Month"], ["yearly", "Every Year"]], e.freq, 'data-c="redraw"') + (wk ? dayPick(e.days) : "") + (e.freq ? field("End Repeat", `<input type="date" name="until" value="${e.until || ""}">`) : ""), { foot: e.freq ? "Leave End Repeat blank to repeat forever." : "" })}
-    ${group(pick("Alert", "remind", REMIND[e.allDay ? "day" : "timed"], e.remind, 'data-c="redraw"') + (e.remind === "" ? "" : pick("Second Alert", "remind2", REMIND[e.allDay ? "day" : "timed"], e.remind2)) + check("Show Countdown", "countdown", e.countdown), { foot: e.remind !== "" && !store.demo && S.pushKey === null ? "Notifications haven't been set up for your family yet, so alerts won't be sent." : "" })}
+    ${group(pick("Alert", "remind", REMIND[e.allDay ? "day" : "timed"], e.remind, 'data-c="redraw"') + (e.remind === "" ? "" : pick("Second Alert", "remind2", REMIND[e.allDay ? "day" : "timed"], e.remind2, 'data-c="redraw"')) + check("Show Countdown", "countdown", e.countdown), { foot: e.remind !== "" && !store.demo && S.pushKey === null && !known() ? "Notifications haven't been set up for your family yet, so alerts won't be sent." : lateAlert(e) })}
     ${group(`<div class="f"><textarea name="notes" rows="3" maxlength="1000" placeholder="Notes" aria-label="Notes">${esc(e.notes)}</textarea></div>`)}
     ${del("evDel", "Delete Event")}</div></form>`;
   },
@@ -1418,6 +1429,11 @@ const DLG = {
     const l = layout(), sw = (k, label, up = "") => `<div class="f">${up}<span style="flex:1">${label}</span><input type="checkbox" role="switch" name="${k}" data-c="todayShow" aria-label="Show ${label}" ${l.hide.has(k) ? "" : "checked"}></div>`, name = k => k === "list" ? esc(lists()[0]?.name || "List") : SIDE[k];
     return `<div>${bar("Today Screen", "", true, "Done")}<div class="body">${group(sw("tomorrow", "Tomorrow's Events"))}${group(l.order.map((k, i) => sw(k, name(k), i ? `<button type="button" class="mv" style="margin-left:-10px" data-a="todayUp" data-v="${k}" aria-label="Move ${name(k)} Up">${ico("up")}</button>` : '<i class="mv" style="margin-left:-10px"></i>')).join(""), { title: "Sections", foot: "Use the arrows to change the order. These choices apply only to this device. Running timers always show." })}</div></div>`;
   },
+  loud() {
+    const all = silent(), days = all.filter(e => e.allDay).length, n = all.length - days, has = (k, one) => `${k} ${one}${k === 1 ? "" : "s"}`;
+    return `<form data-f="loud">${bar("Imported Events", "Add")}<div class="body">${err()}<p class="lead-in">${has(all.length, "imported event")} ${all.length === 1 ? "has" : "have"} no alert.</p>
+    ${group((n ? pick("Timed Events", "timed", REMIND.timed, D.timed) : "") + (days ? pick("All-Day Events", "day", REMIND.day, D.day) : ""), { title: "Alert", foot: "This applies only to upcoming imported events that don't have an alert. You can change any event afterward." })}</div></form>`;
+  },
   leave() {
     const alone = Object.keys(S.family.members).length < 2;
     return `<form data-f="leave">${bar("Delete Account", "")}<div class="body">${err()}<p class="lead-in">${alone ? "You're the only person who has joined, so this also deletes your whole family from Docket: events, meals, lists, chores, notes, photos, and backups." : "You'll be removed from your family. Events, meals, lists, and photos you added will stay for everyone else."} This can't be undone.</p>${alone ? group(actRow("backFile", "Save a Copy First")) : ""}${group(input('name="password" type="password" required autocomplete="current-password"', "Password"), { foot: `Enter the password for ${esc(S.user.email)}.` })}<button class="btn danger wide">Delete Account</button></div></form>`;
@@ -1426,12 +1442,12 @@ const DLG = {
   timers() {
     const t = timers();
     return `<form data-f="timer">${bar("Timers", "", !!t.length, "Done")}<div class="body">${err()}${t.length ? group(t.map(x => timerRow(x, true)).join("")) : ""}
-    ${group(input(`name="name" maxlength="40" value="${esc(D.name || "")}" autocomplete="off"`, "Name (Optional)") + `<div class="pad"><div class="quick">${[1, 3, 5, 10, 15, 20, 30, 60].map(n => `<button type="button" data-a="timerGo" data-v="${n}">${n === 60 ? "1 hr" : n + " min"}</button>`).join("")}</div></div>` + `<div class="f"><span>Other</span><div class="dt"><input type="number" name="mins" inputmode="numeric" min="1" max="1440" value="${esc(D.mins || "")}" placeholder="Min" aria-label="Minutes" style="width:76px"><button class="btn" style="min-height:36px;padding:0 16px;border-radius:8px">Start</button></div></div>`, { title: "New Timer", foot: pushIsOn() && S.pushKey ? "You'll also get a notification when time is up, even if Docket is closed." : "Keep Docket open to hear the timer. To get an alert when it's closed, turn on notifications in Family > Notifications." })}</div></form>`;
+    ${group(input(`name="name" maxlength="40" value="${esc(D.name || "")}" autocomplete="off"`, "Name (Optional)") + `<div class="pad"><div class="quick">${[1, 3, 5, 10, 15, 20, 30, 60].map(n => `<button type="button" data-a="timerGo" data-v="${n}">${n === 60 ? "1 hr" : n + " min"}</button>`).join("")}</div></div>` + `<div class="f"><span>Other</span><div class="dt"><input type="number" name="mins" inputmode="numeric" min="1" max="1440" value="${esc(D.mins || "")}" placeholder="Min" aria-label="Minutes" style="width:76px"><button class="btn" style="min-height:36px;padding:0 16px;border-radius:8px">Start</button></div></div>`, { title: "New Timer", foot: pushIsOn() && (S.pushKey || known()) ? "You'll also get a notification when time is up, even if Docket is closed." : "Keep Docket open to hear the timer. To get an alert when it's closed, turn on notifications in Family > Notifications." })}</div></form>`;
   },
   widget() {
     const on = local.get("fc-widget"), step = (n, t) => `<div class="row" style="align-items:baseline"><span class="soft" style="width:1.7em;flex:none;margin-left:16px">${n}</span><span class="txt">${t}</span></div>`;
     return `<div>${bar("Home Screen Widget", "", true, "Done")}<div class="body">${err()}
-    ${!S.pushKey ? group(empty("Widgets haven't been set up for your family yet.")) : `${group(step(1, 'Install the free <a class="text" style="min-height:0;padding:0" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">Scriptable</a> app.') + step(2, "Copy the widget script below.") + step(3, "In Scriptable, tap +, paste the script, and name it Docket. Then tap Done.") + step(4, "Touch and hold your Home Screen, tap Edit, then Add Widget. Choose Scriptable and a size.") + step(5, "Touch and hold the new widget, tap Edit Widget, and choose Docket for Script."), { title: "Set Up" })}
+    ${!S.pushKey ? group(empty(known() ? OUT : "Widgets haven't been set up for your family yet.")) : `${group(step(1, 'Install the free <a class="text" style="min-height:0;padding:0" href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener noreferrer">Scriptable</a> app.') + step(2, "Copy the widget script below.") + step(3, "In Scriptable, tap +, paste the script, and name it Docket. Then tap Done.") + step(4, "Touch and hold your Home Screen, tap Edit, then Add Widget. Choose Scriptable and a size.") + step(5, "Touch and hold the new widget, tap Edit Widget, and choose Docket for Script."), { title: "Set Up" })}
     ${group(actRow("widgetCopy", on ? "Copy Widget Script" : "Create Widget Script", "mid") + (on ? actRow("widgetOff", "Turn Off My Widgets", "red mid") : ""), { foot: "The script includes a private code that lets it view, but not change, your family's calendar. Don't share it. Turning off widgets stops every widget you've set up." })}`}</div></div>`;
   },
   extevent() {
@@ -1546,7 +1562,7 @@ function sync() {
   if (D.cl) { for (const k of ["kind", "name", "url"]) if (k in v) { D.cl[k] = v[k]; } if (f.early) D.cl.early = f.early.checked; return; }
   if (D.kind === "note") D.pinned = f.pinned.checked;
   if (D.kind === "person" && f.kid) D.kid = f.kid.checked;
-  if (D.e) { D.e.countdown = f.countdown.checked; D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = ""; if (D.e.remind === "" || !REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind2)) D.e.remind2 = ""; }
+  if (D.e) { D.e.countdown = f.countdown.checked; D.e.allDay = f.allDay.checked; if (!REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind)) D.e.remind = D.e.allDay ? "360" : "30"; if (D.e.remind === "" || !REMIND[D.e.allDay ? "day" : "timed"].some(x => x[0] === D.e.remind2)) D.e.remind2 = ""; }
 }
 function draft(ev, occ) {
   const r = ev.repeat, shift = diff(ev.date, occ);
@@ -1696,6 +1712,7 @@ const ACT = {
   newMeal(v) { openD({ kind: "meal", m: { title: "", date: v, slot: mealsOn(v).some(m => m.slot === "dinner") ? "lunch" : "dinner", items: "", link: "", steps: "" } }); },
   page(v) { move(v ? 1 : -1); V.page = v; render(); scrollTo(0, 0); },
   today() { openD({ kind: "today" }); },
+  loud() { openD({ kind: "loud", timed: "30", day: "360" }); },
   todayUp(k) { const l = layout(), i = l.order.indexOf(k); if (i > 0) { [l.order[i - 1], l.order[i]] = [l.order[i], l.order[i - 1]]; saveLayout(l); render(); drawD(); dlg.querySelector(`[data-a=todayUp][data-v=${k}]`)?.focus(); } },
   leave() { openD({ kind: "leave" }); },
   async startOver() { await store.startOver(); },
@@ -1810,7 +1827,8 @@ document.addEventListener("submit", async e => {
       if (d.freq && d.until && d.until < d.date) throw new Error("End Repeat must be after the event starts.");
       if (d.freq.startsWith("weekly") && !(D.orig?.repeat) && !d.days.includes(dow(d.date))) d.days.push(dow(d.date));
       const next = fromDraft(d);
-      if (!D.id) { store.put("events", newId(), next); closeD(); toast("Event added"); }
+      const late = lateAlert(d);
+      if (!D.id) { store.put("events", newId(), next); closeD(); toast(late ? `Event added. ${late.startsWith("One") ? "One" : "Its"} alert time has already passed.` : "Event added"); }
       else if (D.orig.repeat) openD({ kind: "scope", what: "edit", id: D.id, orig: D.orig, occ: D.occ, next });
       else { store.put("events", D.id, { ...bare(D.orig), ...next }); closeD(); toast("Saved"); }
     }
@@ -1841,6 +1859,11 @@ document.addEventListener("submit", async e => {
       const v = { date: m.date, slot: m.slot, title: m.title.trim(), link, items, steps, added: !!D.orig?.added && JSON.stringify(D.orig.items) === JSON.stringify(items) };
       if (D.id && id !== D.id) store.del("meals", D.id); store.put("meals", id, v); closeD(); toast("Saved");
     }
+    if (k === "loud") {
+      const was = structuredClone(silent()), pickFor = e => e.allDay ? D.day : D.timed, list = was.filter(e => pickFor(e) !== "").map(e => ({ ...e, remind: Number(pickFor(e)), remind2: null }));
+      if (!list.length) throw new Error("Choose an alert."); await store.putMany("events", list); closeD(); const ids = new Set(list.map(e => e.id));
+      toast(`Alerts added to ${list.length} event${list.length === 1 ? "" : "s"}`, () => store.putMany("events", was.filter(e => ids.has(e.id)).map(e => ({ ...e, remind: null }))));
+    }
     if (k === "leave") { const pw = D.password; delete D.password; await store.deleteAccount(pw); if (D) closeD(); for (const x of ["fc-shared", "fc-pin", "fc-widget", "fc-dev", "fc-today"]) local.set(x, null); V.open = false; V.page = ""; V.tab = "today"; toast("Account deleted"); }
     if (k === "timer") ACT.timerGo(D.mins);
     if (k === "note") {
@@ -1868,7 +1891,7 @@ document.addEventListener("submit", async e => {
       await store.people(p => { if (id) { if (!p[id]) throw new Error("This member was removed."); colorTaken(p, color, id); p[id].name = name; p[id].color = color; p[id].bday = bday; if (!p[id].uid) { p[id].kid = kid; p[id].lunch = lunch; } } else p[newId(8)] = { name, color: randomColor(p), uid: null, order: Date.now(), kid, lunch, bday }; });
       closeD(); toast(id ? "Saved" : `${name} added`);
     }
-    if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); }
+    if (k === "import") { const { fresh, skipped } = buildImport(f.data.value); if (fresh.length) await store.putMany("events", fresh); closeD(); const r = fresh.filter(x => x.repeat).length; toast(`Imported ${fresh.length} event${fresh.length === 1 ? "" : "s"}${r ? `, ${r} repeating` : ""}${skipped ? `. Skipped ${skipped} already here` : ""}`); if (fresh.length) setTimeout(() => { if (!dlg.open && silent().length) ACT.loud(); }, 900); }
     if (k === "auth") { const m = $("#a-mail").value.trim(), p = $("#a-pass").value; gErr(""); await (f.dataset.v === "up" ? store.signUp(m, p) : store.signIn(m, p)); }
     if (k === "create") { const names = [$("#c-me").value.trim(), $("#c-other").value.trim()].filter(Boolean); if (!$("#c-me").value.trim()) throw new Error("Enter your name."); await store.create($("#c-fam").value.trim() || "Our Family", names); }
   } catch (x) { console.error(x); f.closest("dialog") ? dErr(niceErr(x)) : S.mode === "app" ? toast(niceErr(x)) : gErr(niceErr(x)); }
