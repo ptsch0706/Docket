@@ -264,6 +264,8 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 <div id="app"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" popover="manual" role="status"></div>
+<!-- Lives outside the app so a redraw can't remove it while the photo picker is open -->
+<input id="pics" type="file" accept="image/*" multiple data-c="photos" tabindex="-1" aria-hidden="true" style="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0">
 <div id="show" hidden></div>
 <div id="dim" hidden></div>
 <script src="config.js"></script>
@@ -883,9 +885,9 @@ async function sendAlerts() {
 }
 /* Find out whether the alert service is set up */
 async function findPush() {
-  if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < 10000) return; keyAt = Date.now();
+  if (store?.demo || S.pushKey || S.mode !== "app" || Date.now() - keyAt < (S.pushKey === null ? 60000 : 10000)) return; keyAt = Date.now(); const was = S.pushKey;
   try { const r = await fetch(PUSH_URL + "/key"); S.pushKey = r.ok ? (await r.json()).key || null : null; } catch { S.pushKey = null; }
-  if (S.pushKey) { planAlerts(); for (const k in lunches) if (lunches[k].failed) delete lunches[k]; } if (["family", "today", "meals"].includes(V.tab) && !dlg.open) render();
+  if (S.pushKey) { planAlerts(); for (const k in lunches) if (lunches[k].failed) delete lunches[k]; } if (was !== S.pushKey && ["family", "today", "meals"].includes(V.tab) && !dlg.open) render();
 }
 const register = sub => pushApi("/device", { device: local.get("fc-dev"), sub: sub.toJSON(), shared: shared() });
 async function pushOn() {
@@ -914,7 +916,10 @@ async function pushCheck() {
 const MAXPHOTOS = 60;
 async function shrink(file) {
   const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error("This photo couldn't be opened."); }
+  try { await img.decode(); } catch { /* Safari's decode can refuse photos that still load normally */
+    await new Promise(r => { if (img.complete) return r(); img.onload = img.onerror = r; setTimeout(r, 15000); });
+    if (!img.naturalWidth) { URL.revokeObjectURL(url); throw new Error("This photo couldn't be opened."); }
+  }
   const draw = (max, q) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q); };
   let data = "", max = 1800, q = .82; do { data = draw(max, q); max *= .85; q -= .04; } while (data.length > 900000 && max > 500);
   const thumb = draw(200, .7); URL.revokeObjectURL(url); return { data, thumb };
@@ -965,7 +970,7 @@ function render() {
   if (S.mode === "app") { loadWx(); loadCals(); if (D?.live) drawD(); }
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const VERSION = "3.1";
+const VERSION = "3.1.1";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1148,7 +1153,7 @@ function vFamily() {
   ${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { title: "This iPad", foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings with a passcode." }) : ""}
   ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
   ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity." }) : ""}
-  ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<label class="row act file">${V.adding || "Add Photos"}<input type="file" accept="image/*" multiple data-c="photos" aria-label="Add Photos" ${V.adding ? "disabled" : ""}></label>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
+  ${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<button type="button" class="row act" data-a="addPhotos" ${V.adding ? "disabled" : ""}>${V.adding || "Add Photos"}</button>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { title: "Photos", foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}
   ${group(`<button class="row" style="width:100%" data-a="place"><span class="txt" style="flex:none">Location</span><span class="end" style="margin-left:auto;flex:0 1 auto;min-width:0">${esc(S.family.place?.name || "Not Set")}${chev}</span></button>`, { title: "Weather", foot: "Shows the forecast on Today and beside your events." })}
   ${calGroup()}
   ${group(valueRow("Last Backup", S.family.backupAt ? nice(ymd(new Date(S.family.backupAt))) : "None") + actRow("backNow", "Back Up Now") + actRow("backFile", "Save a Copy") + actRow("restore", "Restore"), { title: "Backup", foot: "Docket backs up every week and keeps the last 4 backups. Photos aren't included." })}
@@ -1393,11 +1398,12 @@ function askRestore(text) {
   confirmD("Restore Backup", `Anything deleted since ${fmt(/^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : today(), { month: "long", day: "numeric" })} will be added back. What you have now won't change.`, "Restore", async () => { const n = await restoreBackup(b); toast(n ? `Restored ${n} item${n === 1 ? "" : "s"}` : "Nothing was missing"); }, true);
 }
 async function addPhotos(files) {
-  const room = MAXPHOTOS - S.photos.length; let n = 0, bad = 0;
+  const room = MAXPHOTOS - S.photos.length; let n = 0, bad = 0, why = "";
   if (room <= 0) return toast(`You have ${MAXPHOTOS} photos. Delete some to add more.`);
   const pick = files.slice(0, room);
-  for (const f of pick) { V.adding = `Adding ${n + bad + 1} of ${pick.length}`; render(); try { const { data, thumb } = await shrink(f); await store.addPhoto(newId(), { thumb, at: Date.now() + n }, data); n++; } catch (e) { console.error(e); bad++; } }
+  for (const f of pick) { V.adding = `Adding ${n + bad + 1} of ${pick.length}`; render(); try { const { data, thumb } = await shrink(f); await store.addPhoto(newId(), { thumb, at: Date.now() + n }, data); n++; } catch (e) { console.error(e); bad++; why = niceErr(e); } }
   V.adding = ""; render();
+  if (!n && bad) return toast(`${bad === 1 ? "The photo wasn't" : "The photos weren't"} added. ${why}`);
   toast(`Added ${n} photo${n === 1 ? "" : "s"}${bad ? `. ${bad} couldn't be added` : ""}${files.length > room ? `. The limit is ${MAXPHOTOS}` : ""}`);
 }
 
@@ -1477,6 +1483,7 @@ const ACT = {
   async pushOn() { await pushOn(); render(); toast("Notifications turned on"); }, async pushOff() { await pushOff(); render(); toast("Notifications turned off"); },
   async pushTest() { await pushApi("/test", { device: local.get("fc-dev") }); toast("Test notification sent"); },
   async findPush() { keyAt = 0; S.pushKey = undefined; render(); await findPush(); }, show() { startShow(); }, unlock() { openD({ kind: "pin" }); }, forgot() { openD({ kind: "forgot" }); },
+  addPhotos() { const i = $("#pics"); i.value = ""; i.click(); },
   photoDel(_, id) { confirmD("Delete Photo", "This photo will be deleted for everyone in your family.", "Delete Photo", () => store.delPhoto(id)); },
   itemTick(_, id) { const i = find("items", id); if (i) store.patch("items", id, { done: !i.done }); },
   itemDel(_, id) { const i = structuredClone(find("items", id)); store.del("items", id); toast("Deleted", () => store.put("items", id, i)); },
@@ -1511,7 +1518,7 @@ document.addEventListener("change", e => {
   if (c === "slides") { local.set("fc-slides", e.target.checked ? null : "0"); return; }
   if (c === "step") { const i = +e.target.name.slice(2), x = D.rt?.steps[i]; if (x) { sync(); const b = e.target.parentElement.querySelector(".pk"); if (b) b.textContent = x.pic; } return; }
   if (c === "backup") { const f = e.target.files[0]; if (f) f.text().then(askRestore).catch(x => dErr(x.message)); return; }
-  if (c === "photos") { addPhotos([...e.target.files]); return; }
+  if (c === "photos") { if (!V.adding && e.target.files.length) addPhotos([...e.target.files]); return; }
   if (c === "mealTitle") { sync(); const m = D.m, last = S.meals.filter(x => x.title.toLowerCase() === m.title.trim().toLowerCase() && x.id !== D.id).sort((a, b) => b.date.localeCompare(a.date))[0]; if (last && !m.items.trim()) { m.items = (last.items || []).join("\n"); m.link ||= last.link || ""; m.steps ||= (last.steps || []).join("\n"); drawD(); } return; }
   const was = D.e && { date: D.e.date, start: D.e.start, end: D.e.end, endDate: D.e.endDate };
   sync();
