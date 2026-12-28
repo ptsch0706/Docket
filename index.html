@@ -281,18 +281,17 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 #show .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #show .pic img:first-child{object-fit:cover;filter:blur(24px) brightness(.6);transform:scale(1.15)}
 #show .cap{position:absolute;left:20px;right:20px;bottom:calc(20px + var(--bot));color:#fff;background:rgba(12,22,21,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:20px;padding:18px 24px;font-size:20px;line-height:1.3;display:flex;flex-wrap:wrap;gap:12px 28px}
-#show .cap .now1{flex:none}#show .cap strong{display:block;font:600 46px/1.05 var(--round);font-variant-numeric:tabular-nums;white-space:nowrap}
+#show .cap .grp+.grp{margin-top:14px}#show .cap .now1{flex:none}#show .cap strong{display:block;font:600 46px/1.05 var(--round);font-variant-numeric:tabular-nums;white-space:nowrap}
 #show .cap section{flex:1.1 1 0;min-width:0}#show .cap .wide1{flex-grow:1.45}#show .cap section:last-child:not(.wide1){flex-grow:.9}#show .cap h2{font-size:16px;font-weight:600;color:#a9c4be;margin:0 0 5px}
 #show .cap p{margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#show .cap .two1 p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#show .cap p:last-child{margin:0}#show .cap p.soft1,#show .cap p span{color:#c3d3cf}
 #show .cap i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 10px 0 2px;vertical-align:2px;background:var(--c,#fff);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
 @media(max-width:1000px){#show .cap{font-size:18px}#show .cap .now1{flex:1 0 100%;display:flex;align-items:baseline;gap:14px}}
 @media(max-width:739px){#show .cap .only1{display:none}#show .cap{font-size:17px}#show .cap .now1{display:block}}
-/* A sideways iPad: the photo gets the top half, and the day gets the bottom half */
+/* A sideways iPad: the photo fills the screen, and the day sits over its lower half, tinted so it can be read over bright photos */
 @media(min-width:740px) and (min-height:600px) and (orientation:landscape){
-  #show .pic{bottom:50%;overflow:hidden}
-  #show .cap{left:0;right:0;bottom:0;height:50%;border-radius:0;background:#10201e;-webkit-backdrop-filter:none;backdrop-filter:none;padding:18px 32px calc(16px + var(--bot));font-size:22px;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:36px;padding-top:76px}
+  #show .cap{left:0;right:0;bottom:0;height:50%;border-radius:0;background:linear-gradient(rgba(10,20,19,.5),rgba(10,20,19,.7) 80px,rgba(10,20,19,.78));-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 3px rgba(0,0,0,.55);padding:18px 32px calc(16px + var(--bot));font-size:22px;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:36px;padding-top:76px}
   #show .cap .now1{position:absolute;left:32px;right:32px;top:16px;display:flex;align-items:baseline;gap:16px}
-  #show .cap section{overflow:hidden}#show .cap h2{font-size:18px}#show .cap .grp+.grp{margin-top:14px}#show .cap p{margin-bottom:5px}
+  #show .cap section{overflow:hidden}#show .cap h2{font-size:18px;color:#d3e6e1}#show .cap p.soft1,#show .cap p span{color:#e4eeeb}#show .cap p{margin-bottom:5px}
   #show .cap .two1 p{-webkit-line-clamp:4}
 }
 
@@ -1246,13 +1245,15 @@ function caption() {
   const c = $("#show .cap"); if (!c) return;
   const t = today(), hide = layout().hide, late = nowHM() >= "13:00", ld = late ? addDays(t, 1) : t;
   const half = matchMedia("(min-width:740px) and (min-height:600px) and (orientation:landscape)").matches, most = half ? 40 : 4;
-  const grp = (title, rows, none) => `<div class="grp"><h2>${title}</h2>${rows.length ? rows.slice(0, rows.length > most ? most - 1 : most).join("") + (rows.length > most ? `<p class="soft1">${rows.length - most + 1} More</p>` : "") : `<p class="soft1">${none}</p>`}</div>`;
+  const grp = (title, rows, none, cls = "") => `<div class="grp ${cls}"><h2>${title}</h2>${rows.length ? rows.slice(0, rows.length > most ? most - 1 : most).join("") + (rows.length > most ? `<p class="soft1">${rows.length - most + 1} More</p>` : "") : `<p class="soft1">${none}</p>`}</div>`;
   const col = (title, rows, none, cls = "", more = "") => rows.length || none ? `<section class="${cls}">${grp(title, rows, none)}${more}</section>` : "";
   const evRow = o => `<p style="${evTint(o.ev)}"><i></i>${o.ev.allDay || !o.first ? "" : `<span>${t12(o.ev.start)}</span> `}${esc(o.ev.title)}</p>`, next = half ? onDay(allEvents(), addDays(t, 1)).map(evRow) : [];
   const all = onDay(allEvents(), t), ev = all.filter(o => o.ev.allDay || !o.last || (o.ev.end || o.ev.start) > nowHM()).map(evRow);
   const meals = mealsOn(t).map(m => `<p><span>${slotName(m.slot)}</span> ${esc(m.title)}</p>`).concat(eaters().map(p => [p, lunchOn(p, ld)]).filter(([, m]) => m?.items.length).map(([p, m]) => `<p><span>${esc(p.name)}'s Lunch${late ? " Tomorrow" : ""}</span> ${m.items.slice(0, half ? 6 : 2).map(esc).join(", ")}</p>`));
   const due = S.chores.filter(x => choreDue(x, t)), left = due.filter(x => !x.done?.[t]).sort((a, b) => a.title.localeCompare(b.title)).map(x => { const p = S.family.people[x.pid]; return `<p style="${p ? tint(p.color) : ""}"><i></i>${esc(x.title)}</p>`; });
-  const html = `<div class="now1"><strong>${clockNow()}</strong>${fmt(t, { weekday: "long", month: "long", day: "numeric" })}</div>${col("Today", ev, all.length ? "No More Events" : "No Events", "wide1", next.length ? grp("Tomorrow", next) : "")}${hide.has("meals") ? "" : col("Meals", meals, "", "only1 two1")}${hide.has("chores") ? "" : col("Chores", left, due.length ? "All Completed" : "", "only1")}`;
+  const rts = routinesOn(t).filter(r => r.part === partNow() && r.steps?.length).flatMap(r => routinePids(r).map(pid => [r, pid, routineCount(r, t, pid)])), todo = rts.filter(([r, , n]) => n < r.steps.length).map(([r, pid, n]) => { const p = S.family.people[pid]; return `<p style="${p ? tint(p.color) : ""}"><i></i>${esc(r.title)} <span>${n}/${r.steps.length}</span></p>`; });
+  const mid = [hide.has("meals") || !meals.length ? "" : grp("Meals", meals, "", "two1"), hide.has("routines") || !rts.length ? "" : grp("Routines", todo, "All Completed")].join("");
+  const html = `<div class="now1"><strong>${clockNow()}</strong>${fmt(t, { weekday: "long", month: "long", day: "numeric" })}</div>${col("Today", ev, all.length ? "No More Events" : "No Events", "wide1", next.length ? grp("Tomorrow", next) : "")}${mid ? `<section class="only1">${mid}</section>` : ""}${hide.has("chores") ? "" : col("Chores", left, due.length ? "All Completed" : "", "only1")}`;
   const key = innerWidth + "x" + innerHeight + html;
   if (c.dataset.h !== key) { c.dataset.h = key; c.innerHTML = html; if (half) c.querySelectorAll("section").forEach(fitRows); }
 }
@@ -1330,7 +1331,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.10";
+const VERSION = "0.5.11";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
