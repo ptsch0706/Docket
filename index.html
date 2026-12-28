@@ -1304,7 +1304,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.6";
+const VERSION = "0.5.7";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1506,7 +1506,7 @@ const photoBox = () => `${group(`${S.photos.length ? `<div class="thumbs">${[...
 const backupBox = () => `${group(valueRow("Last Backup", S.family.backupAt ? nice(ymd(new Date(S.family.backupAt))) : "None") + actRow("backNow", "Back Up Now") + actRow("backFile", "Save a Copy") + actRow("restore", "Restore"), { foot: "Docket backs up every week and keeps the last 4 backups. Photos aren't included." })}`;
 const accountBox = () => `${group(`<div class="row"><span class="txt">${esc(S.user.email)}</span></div>` + actRow("signOut", "Sign Out"))}${group(actRow("leave", "Delete Account", "red"), { foot: "Permanently deletes your account." })}`;
 function vFamily() {
-  if (locked()) return `<div class="stack"><div class="head"><h1>Family</h1></div>${group(persons().map(p => `<div class="row"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span></div>`).join(""), { title: "Members" })}${group(actRow("unlock", "Unlock Settings"), { foot: "Settings on this shared iPad are protected with a passcode." })}</div>`;
+  if (locked()) return `<div class="stack"><div class="head"><h1>Family</h1></div>${group(persons().map(p => `<div class="row"><span class="txt" style="display:flex;align-items:center;gap:12px">${disc(p, "l")}${esc(p.name)}</span></div>`).join(""), { title: "Members" })}${group(actRow("unlock", "Unlock Settings"), { foot: "Settings on this shared iPad are protected with a passcode." })}${verBox()}</div>`;
   const mine = shared() ? null : S.family.members[S.user.uid], status = p => p.id === mine ? "You" : p.kid ? "Child" : p.uid ? "Member" : "Not Joined";
   if (V.page) {
     const [title, body] = {
@@ -1520,8 +1520,7 @@ function vFamily() {
   ${group(linkRow("renameFam", "Family Name", esc(S.family.name)) + page("photos", "Photos", S.photos.length || "None") + page("calendars", "Calendars", S.cals.length || "None") + linkRow("place", "Weather", esc(S.family.place?.name || "Not Set")))}
   ${group(page("notifications", "Notifications", pushIsOn() && (S.pushKey || known()) ? "On" : "Off") + linkRow("today", "Today Screen", "") + themeRow() + (store.demo ? "" : linkRow("widget", "Widget", local.get("fc-widget") ? "On" : "Off")) + (DEVICE() ? page("ipad", "This iPad", shared() ? "Shared" : "") : ""), { title: "This Device" })}
   ${group(page("backup", "Backup", last ? nice(ymd(new Date(last))) : "None") + (store.demo ? "" : page("account", "Account", "")))}
-  ${updateRow()}
-  <p class="foot" style="text-align:center">Docket ${VERSION}</p>${store.demo || fresh ? "" : '<button class="text tune" data-a="checkUpdate">Check for Updates</button>'}</div>`;
+  ${verBox()}</div>`;
 }
 
 /* Before the app opens: sign in, create, claim */
@@ -2108,6 +2107,8 @@ async function lookForUpdate() {
 const DAILY = 24 * 3600000;
 function updateCheck() { if (document.visibilityState === "visible" && navigator.onLine !== false && Date.now() - lookedAt > DAILY) lookForUpdate().catch(e => { lookedAt = Date.now() - DAILY + 3600000; console.warn("Update check", e.message); }); }
 const updateRow = () => fresh ? `<div class="newver" role="status"><div><b>Update Available</b><span>Docket ${esc(fresh)} is ready.</span></div><button class="btn" data-a="update">Update</button></div>` : "";
+/* The version and update check at the bottom of Family. Shown on a locked shared iPad too, because updating needs no passcode. */
+const verBox = () => `${updateRow()}<p class="foot" style="text-align:center">Docket ${VERSION}</p>${store.demo || fresh ? "" : '<button class="text tune" data-a="checkUpdate">Check for Updates</button>'}`;
 async function updateNow() {
   if (navigator.onLine === false) throw new Error(NOWEB);
   /* Cover the screen with the loading screen, then start again on the new version */
