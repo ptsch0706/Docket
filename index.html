@@ -273,6 +273,7 @@ input[type=checkbox]:checked{background:var(--tint)}input[type=checkbox]:checked
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + var(--bot));background:var(--chrome);color:#fff;border-radius:99px;padding:11px 20px;font-size:15px;font-weight:500;gap:16px;align-items:center;z-index:50;width:max-content;max-width:92vw;border:0;margin:0;top:auto;right:auto}
 #toast:popover-open{display:flex;animation:pop .26s cubic-bezier(.2,.85,.25,1)}#ring{animation:drop .34s cubic-bezier(.2,.85,.25,1)}
 #toast button{font-weight:600;color:#9fe0d4;min-height:24px;position:relative}#toast button::after{content:"";position:absolute;inset:-12px}
+#dim div{text-align:center}#dim p{margin:18px 0 0;font-size:min(6vw,38px);line-height:1.2;font-weight:500}
 #dim{position:fixed;inset:0;background:#020807;z-index:90;display:grid;place-items:center;color:#8fa5a1;font:600 min(22vw,170px)/1 var(--round);font-variant-numeric:tabular-nums}
 #show{position:fixed;inset:0;z-index:80;background:#0c1615;overflow:hidden;cursor:pointer}
 #show .pic{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
@@ -1304,7 +1305,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.7";
+const VERSION = "0.5.8";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
@@ -1499,7 +1500,7 @@ function pushBox() {
   return g(actRow("pushOn", "Turn On Notifications"), "Get an alert on this device before an event starts.");
 }
 const ipadBox = () => `${DEVICE() ? group(toggle("Shared iPad", "shared", shared()), { foot: "For an iPad the whole family uses. Turns on Wall Display, asks who each event and chore is for, and protects settings, chores, routines, and rewards with a passcode." }) : ""}
-  ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 9 PM to 6 AM, and returns to Today when idle." }) : ""}
+  ${DEVICE() && !shared() ? group(toggle("Wall Display", "wall", wall()), { foot: "Keeps the screen on, shows a clock, dims from 11 PM to 6 AM, and returns to Today when idle." }) : ""}
   ${DEVICE() && wall() && !store.demo ? group(valueRow("Keep Screen On", lit() ? "On" : "Unavailable"), { foot: `${lit() ? "Docket is asking this iPad to stay on." : "This iPad isn't letting Docket keep the screen on."} If the screen still turns off, go to Settings > Display & Brightness > Auto-Lock and choose Never.` }) : ""}
   ${DEVICE() && wall() ? group(toggle("Photo Slideshow", "slides", slides()), { foot: "Plays your family photos after 5 minutes of inactivity, with the time and today's events, meals, and chores." }) : ""}`;
 const photoBox = () => `${group(`${S.photos.length ? `<div class="thumbs">${[...S.photos].sort((a, b) => b.at - a.at).map(p => `<div><img src="${esc(p.thumb)}" alt="Family photo"><button data-a="photoDel" data-id="${p.id}" aria-label="Delete Photo"><span>${ico("x")}</span></button></div>`).join("")}</div>` : ""}<button type="button" class="row act" data-a="addPhotos" ${V.adding ? "disabled" : ""}>${V.adding || "Add Photos"}</button>${S.photos.length ? actRow("show", "Play Slideshow") : ""}`, { foot: `${S.photos.length} of ${MAXPHOTOS} photos. Only your family can see them, and location information is removed.` })}`;
@@ -2128,8 +2129,8 @@ async function awake() {
   if (lit() !== was && V.page === "ipad" && S.mode === "app" && !dlg.open) render();
 }
 function idle() {
-  const h = new Date().getHours(), quiet = Date.now() - touched, dim = wall() && (h >= 21 || h < 6) && quiet > 60000;
-  $("#dim").hidden = !dim; if (dim) $("#dim").textContent = clockNow().replace(/ .M/, "");
+  const h = new Date().getHours(), quiet = Date.now() - touched, dim = wall() && (h >= 23 || h < 6) && quiet > 60000;
+  $("#dim").hidden = !dim; if (dim) $("#dim").innerHTML = `<div>${clockNow().replace(/ .M/, "")}<p>${fmt(today(), { weekday: "long", month: "long", day: "numeric" })}</p></div>`;
   if (dim && $("#ring")) $("#dim").hidden = true;
   if (dim) stopShow(); else if (wall() && slides() && S.photos.length && quiet > 300000 && !dlg.open && S.mode === "app") startShow();
   if (!lit() && Date.now() - askAt > 15000) awake(); // iPadOS can refuse this, or drop it later, so keep asking
