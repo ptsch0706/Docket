@@ -497,34 +497,36 @@ async function firebaseStore(cfg) {
   const conv = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === DEL ? F.deleteField() : v]));
   const deep = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === DEL ? F.deleteField() : v && typeof v === "object" && !Array.isArray(v) ? deep(v) : v]));
   const fail = e => { console.error(e); toast(e.code === "permission-denied" ? "Your change couldn't be saved. You may not have permission." : "Your change couldn't be saved. Try again."); };
-  const stop = () => { stops.forEach(f => f()); stops = []; };
+  let turn = 0; // goes up whenever a family is closed, so a late answer about it is ignored
+  const stop = () => { turn++; stops.forEach(f => f()); stops = []; };
 
   function open(id) {
-    stop(); fid = id; S.mode = "loading"; render();
-    const lost = e => { console.error(e); if (e.code === "permission-denied") { stop(); S.family = null; if (dlg.open) closeD(); S.mode = "left"; return render(); } S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); };
-    stops.push(F.onSnapshot(famRef(), d => { if (!d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); planAlerts(); findPush();
+    stop(); fid = id; S.mode = "loading"; render(); const mine = turn;
+    const lost = e => { if (mine !== turn) return; console.error(e); if (e.code === "permission-denied") { stop(); S.family = null; if (dlg.open) closeD(); S.mode = "left"; return render(); } S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); };
+    stops.push(F.onSnapshot(famRef(), d => { if (mine !== turn || !d.exists()) return; S.family = { id, ...d.data() }; S.mode = "app"; render(); planAlerts(); findPush();
       if (!S.family.tz && S.family.members?.[S.user?.uid] && !zoned) { zoned = true; F.updateDoc(famRef(), { tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York" }).catch(console.error); } }, lost));
-    const take = (k, q) => { S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); if (["chores", "meals", "cals", "timers"].includes(k)) planAlerts(); };
+    const take = (k, q) => { if (mine !== turn) return; S[k] = q.docs.map(d => ({ ...d.data(), id: d.id })); render(); if (["chores", "meals", "cals", "timers"].includes(k)) planAlerts(); };
     for (const k of KINDS) if (k !== "events") stops.push(F.onSnapshot(F.collection(db, "families", id, k), q => take(k, q), lost));
     /* For events, also learn when the list is confirmed by the server, so alerts are never planned from an old copy */
     let first = true;
-    stops.push(F.onSnapshot(F.collection(db, "families", id, "events"), { includeMetadataChanges: true }, q => { S.live = !q.metadata.fromCache; if (first || q.docChanges().length) { first = false; take("events", q); } planAlerts(); }, lost));
+    stops.push(F.onSnapshot(F.collection(db, "families", id, "events"), { includeMetadataChanges: true }, q => { if (mine !== turn) return; S.live = !q.metadata.fromCache; if (first || q.docChanges().length) { first = false; take("events", q); } planAlerts(); }, lost));
   }
   const noFamily = async uid => { try { await F.deleteDoc(ref("users", uid)); } catch { await F.setDoc(ref("users", uid), { family: "" }); } };
   async function route() {
-    const code = joinCode();
+    const code = joinCode(), who = S.user.uid, gone = () => S.user?.uid !== who;
     const me = await F.getDoc(ref("users", S.user.uid));
     let was = me.exists() && me.data().family;
     if (was && code) try { await F.getDocFromServer(ref("families", was)); } catch (e) { if (e.code === "permission-denied") was = null; } // removed earlier, and now invited back
+    if (gone()) return;
     if (was) { if (code) { setJoin(null); toast("You've already joined a family."); } return open(was); }
     if (code) {
-      const inv = await F.getDoc(ref("invites", code));
+      const inv = await F.getDoc(ref("invites", code)); if (gone()) return;
       if (inv.exists() && inv.data().expires.toMillis() > Date.now()) { S.invite = { code, ...inv.data() }; S.mode = "claim"; return render(); }
       setJoin(null); S.mode = "badlink"; return render();
     }
     S.mode = "create"; render();
   }
-  const go = () => route().catch(e => { console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); });
+  const go = (who = S.user?.uid) => route().catch(e => { if (S.user?.uid !== who) return; console.error(e); S.mode = "error"; S.error = e.code === "permission-denied" ? "Docket couldn't open your family's calendar. You may not have permission." : e.message; render(); });
 
   U.onAuthStateChanged(auth, u => {
     stop(); S.user = u ? { uid: u.uid, email: u.email } : null; S.family = null; S.live = false; S.sent = null; news.clear(); outbox = []; pushChecked = false; KINDS.forEach(k => S[k] = []); calV++;
@@ -543,7 +545,7 @@ async function firebaseStore(cfg) {
     async delPhoto(id) { needWeb(); const b = F.writeBatch(db); b.delete(ref("families", fid, "photos", id)); b.delete(ref("families", fid, "photoData", id)); await b.commit(); },
     /* Keep a star history short: roll the oldest entries into one number */
     fold: pid => F.runTransaction(db, async tx => { const p = ref("families", fid, "wallets", pid), w = (await tx.get(p)).data(); if (!w) return; const { id: _, ...n } = foldWallet(w); tx.set(p, n); }),
-    retry: go,
+    retry: () => go(),
     async create(name, names) {
       needWeb();
       const id = newId(20), people = {}, uid = S.user.uid; let mine;
@@ -1305,7 +1307,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 /* Version numbers: 1.0.0 = full production release, 0.1.0 = big change, 0.0.1 = minor change */
-const VERSION = "0.5.8";
+const VERSION = "0.5.9";
 const DEVICE = () => shared() || Math.min(screen.width, screen.height) >= 700; // iPad-size screens
 function shell() {
   const tabs = [["today", "Today"], ["calendar", "Calendar"], ["meals", "Meals"], ["lists", "Lists"], ["chores", "Chores"], ["family", "Family"]];
